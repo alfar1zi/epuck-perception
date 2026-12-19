@@ -1,0 +1,34 @@
+#VRML_SIM R2025a utf8
+
+EXTERNPROTO "https://raw.githubusercontent.com/cyberbotics/webots/R2025a/projects/objects/backgrounds/protos/TexturedBackground.proto"
+EXTERNPROTO "https://raw.githubusercontent.com/cyberbotics/webots/R2025a/projects/objects/backgrounds/protos/TexturedBackgroundLight.proto"
+EXTERNPROTO "https://raw.githubusercontent.com/cyberbotics/webots/R2025a/projects/objects/floors/protos/RectangleArena.proto"
+EXTERNPROTO "https://raw.githubusercontent.com/cyberbotics/webots/R2025a/projects/robots/gctronic/e-puck/protos/E-puck.proto"
+
+WorldInfo {
+  basicTimeStep 16
+  randomSeed 1
+  optimalThreadCount 1
+}
+Viewpoint {
+  orientation 0.707107 0.707107 0 0
+  position 0 0 2.4
+}
+TexturedBackground {
+}
+TexturedBackgroundLight {
+}
+RectangleArena {
+  floorSize 2 2
+}
+DEF EPUCK E-puck {
+  name "epuck"
+  controller "phase1_corner_eval"
+  controllerArgs ["5.0" "150.0" "50" "corner_run"]
+}
+DEF OBSERVER Robot {
+  name "observer"
+  controller "phase1_run_observer"
+  controllerArgs ["corner_run" "corner" "3750" "0.0" "0.0" "0.0"]
+  supervisor TRUE
+}
