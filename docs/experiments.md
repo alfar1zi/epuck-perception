@@ -57,3 +57,15 @@ Procedure: `webots --batch --mode=fast --stdout --stderr worlds/phase2_camera.wb
 Result: `docs/data/phase2_meta_dt16.json`, `docs/data/phase2_capture_dt16.csv`, `docs/data/phase2_frame_dt16.png`. Shape 160 x 120 x 4, FOV 0.84 rad (48.13 deg), mean capture 0.471 ms (max 0.852 ms), 818 green pixels in the saved frame centered at x = 79.3 (center 80).
 Conclusion: Frame shape, channel order, FOV, and capture timing are verified. The green sphere renders in the expected location.
 Next: Use the same `frame_from_bgra` helper in Phase 3 detection.
+
+
+## EXP-06: Phase 3 color-detection range and bearing grid
+
+Date / commit: 2026-12-20.
+Question: Over what target range and bearing does the green HSV detector find the target, with what centroid/bearing error and processing time?
+Hypothesis (before run): Detection will succeed wherever the projected sphere is at least about 20 px in area (roughly up to 1.0 m with a 0.04 m sphere at 160 px width); false positives on empty views will be 0.
+Setup: 7 ranges (0.15, 0.25, 0.35, 0.5, 0.7, 0.9, 1.2 m) x 5 bearings (-20, -10, 0, 10, 20 deg) = 35 target-present cases plus 2 target-absent cases (behind, out of view); 16 ms timestep; 20 scored frames after 5 settle steps per case; one isolated world per case.
+Procedure: `python3 analysis/run_phase3_grid.py`; compare the controller bearing with the Supervisor ground-truth bearing on the same step.
+Result: `docs/data/phase3_grid_summary.csv`, `docs/figures/phase3_detection_grid.png`. Detection rate 1.00 at 0.15 to 0.90 m across all five bearings; 0.00 at 1.20 m across all bearings. False positives 0/40 frames across the two negative cases. Mean absolute bearing error 0.09 to 3.75 deg; mean processing 0.57 to 1.48 ms per frame.
+Conclusion: The detector is reliable within 0.15 to 0.90 m in this arena and lighting; 1.20 m is outside its operating range. The result is a bounded operating envelope, not a general detector claim.
+Next: Use the same detector in Phase 4 visual servoing and Phase 5 fusion; handle "no detection" by holding or predicting the bearing.

@@ -155,3 +155,61 @@ FOV is 0.84 rad, and processing is below 1 ms per frame on this machine.
 2. Resolution 160 x 120 is a project choice; the default proto resolution is
    52 x 39.
 
+
+
+## Phase 3: Color-Target Detection
+
+### Objective
+Detect a bright green target in the e-puck camera frame and measure detection
+rate, centroid error, and processing time across target range and bearing.
+
+### Approach
+`controllers/rover_vision.py` converts the BGRA frame to BGR, converts BGR to
+HSV, thresholds the green hue band `[45..85, 90..255, 60..255]`, applies a 3x3
+open/close morphology, finds contours, takes the largest contour (minimum area
+20 px), and computes the centroid from image moments. Horizontal bearing is
+computed with the pinhole model using the camera FOV (0.84 rad) and the frame
+width (160 px). `phase3_color_detection` logs the detection geometry; the
+Supervisor observer `phase3_observer` logs ground-truth target pose and true
+bearing, which the controller never receives.
+
+### Data
+`analysis/run_phase3_grid.py` ran 35 target-present cases (7 ranges x 5
+bearings) and 2 target-absent negative cases (behind, out of view). One result
+row per case is in `docs/data/phase3_grid_summary.csv`; per-case raw logs are
+`docs/data/phase3_detection_<case>.csv` and `docs/data/phase3_observer_<case>.csv`.
+Grid plot: `docs/figures/phase3_detection_grid.png`. Overlay example:
+`docs/figures/phase3_overlay_example.png`.
+
+### Results
+| Range (m) | Detection rate across 5 bearings | Mean area (px) | Mean absolute bearing error (deg) |
+|---|---|---|---|
+| 0.15 | 1.00 | 3447 to 8251 | 0.23 to 3.75 |
+| 0.25 | 1.00 | 1510 to 2698 | 0.46 to 2.32 |
+| 0.35 | 1.00 | 850 to 1218 | 0.09 to 1.52 |
+| 0.50 | 1.00 | 482 to 545 | 0.32 to 1.01 |
+| 0.70 | 1.00 | 233 to 304 | 0.26 to 1.26 |
+| 0.90 | 1.00 | 135 to 176 | 0.18 to 0.94 |
+| 1.20 | 0.00 | 0 | no detection |
+
+The two target-absent cases had 0/20 detections (no false positives). Mean
+processing time was 0.57 to 1.48 ms per frame, max 3.06 ms.
+
+The 1.20 m failure is expected geometrically: the sphere should project to
+about 2.4 px diameter and less than 10 px area, below the 20 px minimum
+contour area. At 0.90 m the sphere still covered 135 to 176 px.
+
+### Issues and Resolutions
+| Issue | Cause | Resolution |
+|---|---|---|
+| No detections at 1.20 m | Projected area falls below the minimum contour area | Report the operating range as 0.15 to 0.90 m; do not change the threshold after seeing the grid |
+| Bearing sign | Webots +y is robot left, image right is +x | Bearing is computed as atan2(cx - width/2, f_px) and compared with Supervisor ground truth defined as right-positive |
+
+### Known Limitations
+1. Only one target color, one lighting setup, and two negative cases were
+   tested. Other backgrounds or distractors were not tested.
+2. Centroid error includes the perspective effect of the sphere silhouette;
+   the mean absolute bearing error at close range (up to 3.75 deg at 0.15 m)
+   is consistent with a finite-size sphere rather than a point.
+3. The HSV thresholds were chosen from the rendered frame before the grid and
+   were not retuned after seeing the grid results.
