@@ -1,0 +1,11 @@
+{
+  "world_basic_time_step_ms": 16,
+  "camera_width": 160,
+  "camera_height": 120,
+  "camera_fov_rad": 0.84,
+  "camera_fov_deg": 48.128454790989146,
+  "saved_frame_step": 10,
+  "mean_capture_ms": 0.4713,
+  "max_capture_ms": 0.8516,
+  "frames": 30
+}
