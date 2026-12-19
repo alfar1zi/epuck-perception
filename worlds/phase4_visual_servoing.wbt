@@ -1,0 +1,46 @@
+#VRML_SIM R2025a utf8
+
+EXTERNPROTO "https://raw.githubusercontent.com/cyberbotics/webots/R2025a/projects/objects/backgrounds/protos/TexturedBackground.proto"
+EXTERNPROTO "https://raw.githubusercontent.com/cyberbotics/webots/R2025a/projects/objects/backgrounds/protos/TexturedBackgroundLight.proto"
+EXTERNPROTO "https://raw.githubusercontent.com/cyberbotics/webots/R2025a/projects/objects/floors/protos/RectangleArena.proto"
+EXTERNPROTO "https://raw.githubusercontent.com/cyberbotics/webots/R2025a/projects/robots/gctronic/e-puck/protos/E-puck.proto"
+
+WorldInfo {
+  basicTimeStep 16
+  randomSeed 1
+  optimalThreadCount 1
+}
+Viewpoint {
+  orientation 0.707107 0.707107 0 0
+  position 0 0 2.4
+}
+TexturedBackground {
+}
+TexturedBackgroundLight {
+}
+RectangleArena {
+  floorSize 2 2
+}
+DEF TARGET Solid {
+  name "target"
+  translation 0.5 -0.15 0.04
+  children [
+    Shape {
+      appearance PBRAppearance { baseColor 0 0.8 0 roughness 0.5 metalness 0 }
+      geometry Sphere { radius 0.04 }
+    }
+  ]
+}
+DEF EPUCK E-puck {
+  name "epuck"
+  controller "phase4_visual_servoing"
+  controllerArgs ["p" "4.0" "0.0" "0.0" "pilot" "250"]
+  camera_width 160
+  camera_height 120
+}
+DEF OBSERVER Robot {
+  name "observer"
+  controller "phase4_observer"
+  controllerArgs ["pilot" "250"]
+  supervisor TRUE
+}
