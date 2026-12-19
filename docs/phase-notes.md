@@ -213,3 +213,158 @@ contour area. At 0.90 m the sphere still covered 135 to 176 px.
    is consistent with a finite-size sphere rather than a point.
 3. The HSV thresholds were chosen from the rendered frame before the grid and
    were not retuned after seeing the grid results.
+
+
+## Phase 4: Visual Servoing Control
+
+### Objective
+Turn the robot to null the camera bearing error with a proportional loop first,
+then PD and PID, and measure step-response metrics from independent ground
+truth.
+
+### Approach
+`controllers/phase4_visual_servoing.py` detects the green target with the
+Phase 3 detector, converts the centroid to a bearing error (right-positive),
+and computes `u = Kp*e + Kd*de/dt + Ki*integral(e)`. The command is saturated
+at +/-5.0 rad/s and applied as `left = u`, `right = -u` (pivot). The controller
+only sees camera detections; a Supervisor observer logs true robot-relative
+bearing and range. A 3-step startup delay lets the sensors settle.
+
+### Step-response grid (EXP-07)
+Target fixed at (0.5, -0.15) m, initial true bearing 0.2915 rad (16.7 deg) to
+the right; 4.0 s per run; 16 ms timestep; one isolated world per configuration.
+Metrics: rise time = first time |e| <= 10% of |e0|; settling time = last time
+|e| > 2% of |e0|; overshoot relative to e0; steady-state = mean |e| over the
+last 0.8 s. Full table: `docs/data/phase4_grid_summary.csv`. Figures:
+`docs/figures/phase4_step_response.png`, `docs/figures/phase4_control_summary.png`.
+
+| Configuration | Rise (s) | Settling (s) | Overshoot (%) | Steady-state (deg) |
+|---|---|---|---|---|
+| P Kp=1 | 3.296 | not settled (>4.0) | 0 | 1.387 |
+| P Kp=2 | 1.664 | 3.424 | 0 | 0.322 |
+| P Kp=4 | 0.848 | 1.728 | 0 | 0.248 |
+| P Kp=8 | 0.448 | 0.864 | 0 | 0.248 |
+| PD Kp=4 Kd=0.1 | 0.912 | 1.856 | 0 | 0.248 |
+| PD Kp=4 Kd=0.2 | 0.976 | 2.000 | 0 | 0.249 |
+| PID Kp=4 Kd=0.2 Ki=1 | 0.768 | not settled (>4.0) | 6.10 | 0.676 |
+| PID Kp=4 Kd=0.2 Ki=3 | 0.608 | 3.424 | 15.13 | 0.236 |
+
+Observations:
+1. Higher Kp reduces settling time without overshoot in this saturated pivot
+   loop; P Kp=8 was fastest in the grid.
+2. Adding derivative gain with positive Kd slowed the response instead of
+   damping it, because the discrete derivative over 16 ms amplifies the
+   small centroid quantization noise and partly cancels the proportional term
+   during the initial ramp. This was not expected from the hypothesis.
+3. Integral action reduced the small steady-state offset but introduced
+   overshoot and slower final settling; Kp=4 alone already reaches about
+   0.25 deg mean error, so the integral term is not justified for this loop.
+4. The residual ~0.25 deg steady-state error at Kp=4/8 is consistent with the
+   detector's centroid/bearing quantization (0.2 to 1 deg per frame) rather
+   than a proportional-loop limit.
+
+### Moving-target test (EXP-08)
+`worlds/phase4_moving.wbt` moves the target as y = 0.15 sin(2*pi*0.25*t) with
+x = 0.5 m; the P Kp=4 controller tracked for 8.0 s (500 steps, 16 ms) with
+100% detection rate. Bearing RMSE against Supervisor ground truth was 5.55 deg
+(mean 4.94 deg, max 8.60 deg). The tracking lag is consistent with a 0.25 Hz
+target and a proportional loop without velocity feedforward. Data:
+`docs/data/phase4_moving_observer_p_kp4.csv`,
+`docs/data/phase4_controller_moving_p_kp4.csv`;
+figure: `docs/figures/phase4_moving_target.png`.
+
+### Issues and Resolutions
+| Issue | Cause | Resolution |
+|---|---|---|
+| Grid runs showed no motion while the pilot worked | Observer true bearing was absolute world bearing, not robot-relative, so metrics did not reflect sensor feedback | Compute the angle from the robot heading to the target and wrap to [-pi, pi] |
+| Duplicate last column in the controller CSV | Leftover debug column with the same value as `detected` | Removed the duplicate column and reran the grid |
+
+### Known Limitations
+1. The controller controls bearing only. It does not drive forward to hold a
+   target range, so range stays open-loop.
+2. Derivative and integral gains were tested on one step and one moving-target
+   condition, not tuned across multiple step sizes.
+3. The moving-target test used one frequency and amplitude.
+
+
+## Phase 5: Sensor Fusion and Camera-Dropout Ablation
+
+### Objective
+Answer the research question: during short camera dropouts, does gyro-aided
+bearing prediction reduce target-tracking error compared with holding the last
+camera bearing?
+
+### Approach
+`controllers/phase5_sensor_fusion.py` runs a P Kp=4 pivot loop on the bearing
+estimate. The camera detection is discarded during a scheduled dropout window
+(step 250 onward for 0.2, 0.5, or 1.0 s; this simulates a dropped camera
+stream, not an occluded target). Two strategies are compared on identical
+starts, target motion, and dropout schedule:
+- `hold`: the last measured camera bearing is held constant during dropout.
+- `kf`: a 1-D Kalman filter predicts `estimate = estimate + omega_gyro*dt`
+  (right-positive bearing; CCW yaw moves the target image right) and updates
+  with the camera bearing when a frame is available.
+
+Noise parameters were estimated before the dropout runs from earlier data:
+R = (8e-5 rad)^2 from the static settled camera residual; Q = (1.8e-4 rad per
+step)^2 from the gyro/ground-truth pivot residual (EXP-01). The controller
+never receives Supervisor ground truth.
+
+### Frozen protocol (EXP-09)
+24 runs = 2 modes x 3 dropout durations (0.2, 0.5, 1.0 s) x 2 moving-target
+profiles (y = 0.15 sin(2*pi*f*t), f = 0.25 and 0.50 Hz) x 2 repeats; 600 steps
+(9.6 s) each at 16 ms; dropout starts at step 250 (4.0 s). Repeats are exact.
+Metrics: bearing RMSE during the dropout window, max absolute error, whole-run
+RMSE, and reacquisition time after the stream returns.
+
+### Result (EXP-09): gyro-aided prediction did NOT reduce error
+`docs/data/phase5_ablation_summary.csv`, `docs/figures/phase5_dropout_ablation.png`,
+`docs/figures/phase5_dropout_trace.png`.
+
+| Profile | Dropout | Hold RMSE (deg) | KF RMSE (deg) | Hold max (deg) | KF max (deg) |
+|---|---|---|---|---|---|
+| 0.25 Hz | 0.2 s | 0.430 | 3.146 | 0.777 | 5.228 |
+| 0.25 Hz | 0.5 s | 0.918 | 7.128 | 1.257 | 11.631 |
+| 0.25 Hz | 1.0 s | 1.628 | 11.784 | 4.785 | 16.424 |
+| 0.50 Hz | 0.2 s | 3.385 | 6.605 | 5.224 | 10.451 |
+| 0.50 Hz | 0.5 s | 4.971 | 12.138 | 6.368 | 16.811 |
+| 0.50 Hz | 1.0 s | 9.418 | 11.947 | 25.246 | 16.811 |
+
+The gyro-aided filter increased bearing RMSE in every condition (about 1.3x
+to 7.3x). Whole-run RMSE was also worse for the filter (e.g. 0.62 vs 3.84 deg
+for 1.0 s at 0.25 Hz). Both strategies reacquired the measurement on the first
+frame after dropout (0.0 s).
+
+A separated exploratory check with a static target (`px5` static sweep, see
+`docs/data/phase5_ablation_static_summary.csv`, `docs/figures/phase5_static_control.png`)
+gave 0.285 deg RMSE for both strategies at all three durations: with the target
+static and the loop already settled, the gyro angular rate is ~0, so prediction
+adds nothing.
+
+### Why the hypothesis failed
+1. The prediction only models rotation of the robot, not the target's own
+   angular motion. During the dropout the target keeps moving along the
+   sinusoid while the controller acts on the estimated bearing.
+2. The predictor is inside a closed loop. When the estimate moves toward zero
+   from the gyro term, the controller reduces its turn command, the robot stops
+   following the moving target, and the true error grows (visible in
+   `phase5_dropout_trace.png`).
+3. With Q and R estimated from a noise-free deterministic simulation, the
+   filter's correction step is weak relative to the prediction. In this
+   setup the camera-only hold was the stronger baseline.
+
+### Issues and Resolutions
+| Issue | Cause | Resolution |
+|---|---|---|
+| Initial grid showed no difference for a static target | With a settled static target, yaw rate is zero, so pure gyro prediction adds zero | Report as an exploratory control and keep it separate from the frozen moving-target grid |
+| Sign of gyro prediction | Bearing is right-positive while gyro z is CCW-positive; adding the wrong sign caused a 97 deg error | Verified the sign with the tracked trace and kept `estimate + omega*dt`; the sign flip experiment is recorded as a failed check |
+
+### Known Limitations
+1. The result is for a moving target with sinusoidal bearing; a static target
+   during a commanded slew (robot actually rotating at dropout start) was not
+   in the frozen grid.
+2. The camera dropout is a software discard of frames; physical occlusion was
+   not simulated.
+3. Only 2 repeats (bit-identical) and 2 motion profiles were tested; the
+   numbers are descriptive for this fixed grid, not population estimates.
+

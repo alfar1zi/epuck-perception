@@ -69,3 +69,38 @@ Procedure: `python3 analysis/run_phase3_grid.py`; compare the controller bearing
 Result: `docs/data/phase3_grid_summary.csv`, `docs/figures/phase3_detection_grid.png`. Detection rate 1.00 at 0.15 to 0.90 m across all five bearings; 0.00 at 1.20 m across all bearings. False positives 0/40 frames across the two negative cases. Mean absolute bearing error 0.09 to 3.75 deg; mean processing 0.57 to 1.48 ms per frame.
 Conclusion: The detector is reliable within 0.15 to 0.90 m in this arena and lighting; 1.20 m is outside its operating range. The result is a bounded operating envelope, not a general detector claim.
 Next: Use the same detector in Phase 4 visual servoing and Phase 5 fusion; handle "no detection" by holding or predicting the bearing.
+
+
+## EXP-07: Phase 4 P/PD/PID bearing step response
+
+Date / commit: 2026-12-20.
+Question: How do P, PD, and PID gains affect bearing step response in the camera-only pivot controller?
+Hypothesis (before run): Increasing Kp reduces rise time; D reduces overshoot if overshoot appears; I removes steady-state error but can add overshoot.
+Setup: Fixed target at (0.5, -0.15) m, initial true bearing 0.2915 rad (16.7 deg); 9 configurations (P Kp=1,2,4,8; PD Kp=4 with Kd=0.1,0.2,0.4; PID Kp=4 Kd=0.2 with Ki=1,3); 4.0 s per run; 16 ms; one isolated world each; truth from Supervisor observer.
+Procedure: `python3 analysis/run_phase4_grid.py`; compute rise, settling (2% band), overshoot, last-0.8 s mean |error|, saturation, detection rate.
+Result: `docs/data/phase4_grid_summary.csv`, `docs/figures/phase4_step_response.png`, `docs/figures/phase4_control_summary.png`. P Kp=4 settles in 1.728 s; P Kp=8 in 0.864 s; P Kp=1 fails to settle within 4 s. PD with Kd=0.1/0.2/0.4 settles in 1.856/2.000/2.272 s, slower than P Kp=4. PID Ki=1 does not settle within 4 s (6.1% overshoot); Ki=3 settles in 3.424 s (15.13% overshoot).
+Conclusion: P alone is sufficient for this saturated pivot loop; positive Kd slowed the response and integral action was not justified given the ~0.25 deg residual. Negative result on PD/PID is reported as observed.
+Next: Use P Kp=4 as the baseline bearing controller for the Phase 4 moving-target test and Phase 5 fusion.
+
+## EXP-08: Phase 4 moving-target bearing tracking
+
+Date / commit: 2026-12-20.
+Question: Can the P controller track a moving target in bearing?
+Hypothesis (before run): With y = 0.15 sin(2*pi*0.25*t), a P Kp=4 loop will track the target with bounded error and continuous detection.
+Setup: `worlds/phase4_moving.wbt`, target x=0.5 m, y amplitude 0.15 m, 0.25 Hz; P Kp=4; 500 steps (8.0 s) at 16 ms.
+Procedure: Supervisor moves the target each step and logs true bearing; controller logs detection and command.
+Result: `docs/data/phase4_moving_observer_p_kp4.csv`, `docs/data/phase4_controller_moving_p_kp4.csv`, `docs/figures/phase4_moving_target.png`. Detection 500/500 frames; bearing RMSE 5.55 deg, mean 4.94 deg, max 8.60 deg.
+Conclusion: The loop tracks the moving target without losing it; the error is lag, not loss of detection. A velocity feedforward or lead term is the natural next step for moving targets.
+Next: Phase 5 adds gyro prediction during camera dropout.
+
+
+## EXP-09: Phase 5 camera-dropout ablation (frozen grid)
+
+Date / commit: 2026-12-20.
+Question: During 0.2/0.5/1.0 s camera dropouts while tracking a moving target, does gyro-aided bearing prediction reduce error compared with holding the last camera bearing?
+Hypothesis (before run): Gyro prediction will reduce bearing RMSE during dropout because it accounts for the robot's own turning; the effect should grow with dropout duration.
+Setup: 2 modes (hold, kf) x 3 durations (0.2, 0.5, 1.0 s) x 2 profiles (0.15 m amplitude at 0.25 and 0.50 Hz) x 2 repeats = 24 runs; dropout starts at step 250 of 600; 16 ms; P Kp=4 on the estimate; R=6.4e-9, Q=3.24e-8 from prior data; one isolated world per run.
+Procedure: `python3 analysis/run_phase5_ablation.py`; compute RMSE/max error against Supervisor true bearing during the dropout window; all 24 runs counted.
+Result: `docs/data/phase5_ablation_summary.csv`, `docs/figures/phase5_dropout_ablation.png`, `docs/figures/phase5_dropout_trace.png`. Hold RMSE: 0.43-9.42 deg; KF RMSE: 3.15-12.14 deg. The filter was worse in all 6 condition cells (repeats identical). Reacquisition was 0.0 s for both. Exploratory static-target check: both 0.285 deg RMSE at all durations (`docs/data/phase5_ablation_static_summary.csv`).
+Conclusion: Hypothesis rejected for this operating envelope. Gyro prediction models robot yaw but not target motion and, inside the closed loop, moves the estimate toward zero while the target keeps moving. Hold-last-measurement was the better baseline. The static-target control confirms the mechanism: with zero yaw rate the predictor adds nothing.
+Next: A model that includes target angular velocity (e.g. constant-velocity tracking with gyro as a control input) or a dropout-independent visual-inertial estimator is required before gyro fusion is justified.
