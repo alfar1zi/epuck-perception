@@ -30,7 +30,7 @@ front_right_sensor.enable(timestep)
 
 turning = False
 turn_counter = 0
-TURN_DURATION = 150
+TURN_DURATION = 45
 
 # Main loop:
 # - perform simulation steps until Webots is stopping the controller

@@ -28,47 +28,46 @@ ROS2 integration is placed in the final phase. The perception and control core s
 ## Phase 1: Basic Motion and Reactive Obstacle Avoidance
 
 ### Objective
-Replace the default demo controller with a custom Python controller that drives the robot forward, turns it, and reacts to obstacles using program logic instead of a pre-scripted path.
+Replace the default demo controller with a custom Python controller that drives the robot forward, pivots, and reacts to obstacles using program logic. Measure the pivot response and calibrate the proximity threshold instead of choosing values by eye.
 
 ### Approach
-The controller uses the native Webots Python API. Each wheel motor (`left wheel motor`, `right wheel motor`) is switched to velocity-control mode with `setPosition(float('inf'))` and then driven with `setVelocity()`. Wheel speeds are in rad/s.
-
-Obstacle detection uses two of the e-puck infrared proximity sensors: `ps7` (front left) and `ps0` (front right). Higher readings mean a closer obstacle.
+The controller uses the native Webots Python API. Each wheel motor (`left wheel motor`, `right wheel motor`) is switched to velocity-control mode with `setPosition(float('inf'))` and then driven with `setVelocity()`. Wheel speeds are in rad/s. Obstacle detection uses two of the e-puck infrared proximity sensors: `ps7` (front left) and `ps0` (front right). Higher readings mean a closer obstacle.
 
 ### Motion Model: Differential Drive Kinematics
 With wheel angular velocities $\omega_L$ and $\omega_R$, wheel radius $r$, and axle length $L$, the robot's forward speed $v$ and rotation rate $\omega$ are:
 
 $$v = \frac{r(\omega_R + \omega_L)}{2} \qquad \omega = \frac{r(\omega_R - \omega_L)}{L}$$
 
-Parameters used: $r = 20.5$ mm and $L = 53$ mm. These are the values commonly given for the e-puck in Webots teaching material (some sources give $L = 52$ mm; the difference of about 2 percent is small compared with expected wheel slip in simulation).
+The E-puck proto defines wheel radius 0.020 m. The axle length used here is 0.052 m (the value commonly cited for the e-puck; the exact contact geometry differs slightly because the wheels sit at y = +/-0.026 m). At a pivot command of +5.0 / -5.0 rad/s the model predicts $\omega = 2 * 0.020 * 5.0 / 0.052 = 3.85$ rad/s (220.5 deg/s), or 90 degrees in 0.41 s (about 25 steps at 16 ms).
 
-What this predicts for the speeds used in this controller:
+### Calibration Data: Pivot Response (EXP-01)
+Raw gyroscope axes, wheel position sensors, and independent ground-truth yaw (Supervisor) were logged for a 45-step pivot at +5.0 / -5.0 rad/s. Three repeats were identical at each timestep. The full table is `docs/data/phase1_pivot_summary.csv`; the plot is `docs/figures/phase1_pivot_response.png`.
 
-| Motion | Wheel speeds (rad/s) | Prediction |
+| basicTimeStep | Steps | Yaw at stop (deg) | Yaw rate (deg/s) | Gyro z integral (deg) | Encoder rate (deg/s) |
+|---|---|---|---|---|---|
+| 8 ms | 45 | -72.6 | -201.5 | -70.9 | 215.3 |
+| 16 ms | 45 | -162.8 | -226.1 | -159.2 | 215.3 |
+| 32 ms | 45 | -85.2 | -59.1 | -78.7 | 214.9 |
+| 64 ms | 45 | -56.4 | -19.6 | -56.7 | 213.4 |
+
+The gyroscope yaw axis is z. Raw gyro values are converted with the E-puck.proto lookup table endpoint (13.315805 rad/s maps to 100000 counts).
+
+A second calibration at 16 ms with a 25-step pivot produced -86.8 deg at stop (about -87 deg after settling), which is the working 90-degree turn duration for this project.
+
+### Calibration Data: Proximity Threshold (EXP-02)
+With the robot driving straight at 5.0 rad/s from x = -0.5 m toward the +x wall at 16 ms, first wall contact occurred at step 922 (14.768 s). The raw sensor trace is `docs/data/phase1_approach_sensor_dt16_s5.csv`, the summary is `docs/data/phase1_approach_summary.csv`, and the plot is `docs/figures/phase1_threshold_calibration.png`.
+
+| Threshold | First crossing step | Lead time before first contact |
 |---|---|---|
-| Straight, calibration run | +3.0, +3.0 | $v = 0.0615$ m/s |
-| Straight, final controller | +5.0, +5.0 | $v = 0.1025$ m/s |
-| Pivot in place | +5.0, -5.0 | $v = 0$, $\omega = 3.87$ rad/s (about 222 degrees per second) |
+| 100 | 899 | 0.368 s |
+| 120 | 903 | 0.304 s |
+| 150 | 907 | 0.240 s (15 steps) |
+| 200 | 911 | 0.176 s |
 
-The angle turned in $N$ simulation steps of duration $\Delta t$ (the world's `basicTimeStep`) is $\theta = \omega N \Delta t$. Solving for the steps needed for a target angle gives $N = \theta / (\omega \Delta t)$. For example, a 90 degree pivot needs about 0.41 s and a 180 degree pivot about 0.81 s, whatever the step size.
-
-### Calibration Data
-Raw sensor values were printed to the console at every simulation step while the robot drove straight toward a wall at wheel speed 3.0.
-
-| Condition | ps7 (left) | ps0 (right) |
-|---|---|---|
-| Far from wall (baseline noise) | about 55 to 80 | about 55 to 80 |
-| Approaching wall | rises past 100 and continues upward | rises in parallel, lower magnitude |
-| In contact with wall | plateau at about 1800 | plateau at about 370 |
-
-The left and right plateau values differ strongly (about 1800 versus 370). This is consistent with the robot reaching the wall at a slight angle, but it was not verified (for example by logging the robot's orientation). Differences in sensor placement or in the simulated sensor response could also contribute.
-
-From this data, the detection threshold was set to **150**. It is clearly above the baseline noise ceiling (about 80). In the recorded run, the readings reached the contact plateau about 15 simulation steps after first crossing 150.
-
-The calibration run used wheel speed 3.0, while the final controller drives at 5.0. The distance covered per step scales with speed, so the margin shrinks in proportion: an estimate of about 15 x (3.0 / 5.0) = 9 steps at speed 5.0, assuming the same approach geometry. The threshold has not been recalibrated at speed 5.0.
+The baseline noise floor stayed below about 120 before the approach; the contact plateau was about 1460-1480. Threshold 150 gives 15 steps of warning, which is enough for the controller to commit to a turn.
 
 ### Implementation Detail: Stateful Turning as a Finite State Machine
-The first version decided the turn direction again at every simulation step, with no memory of earlier steps. This produced unstable behavior. The robot started to turn, and as soon as the sensor value dropped below the threshold after only a small rotation, it resumed forward motion. The result was repeated grazing along the wall, and in corners the robot could not escape.
+The first version decided the turn direction again at every simulation step, with no memory of earlier steps. The robot started to turn, and as soon as the sensor value dropped below the threshold after only a small rotation, it resumed forward motion. The result was repeated grazing along the wall, and in corners the robot could not escape.
 
 The fix was to add explicit state (`turning`, `turn_counter`). The controller is now a two-state finite state machine:
 
@@ -77,7 +76,17 @@ The fix was to add explicit state (`turning`, `turn_counter`). The controller is
 | CRUISE | Drive straight at +5.0, +5.0 | If either sensor exceeds 150: choose the pivot direction, load `turn_counter = TURN_DURATION`, go to TURN |
 | TURN | Pivot at +5.0, -5.0 (or the reverse) | Decrement `turn_counter` each step; when it reaches 0, go to CRUISE |
 
-The pivot direction is chosen by comparing the two sensor values: the robot turns away from the side with the higher reading. Commitment to the turn (the timer) is what prevents the immediate return to forward motion described above.
+The pivot direction is chosen by comparing the two sensor values: the robot turns away from the side with the higher reading.
+
+### Corner Evaluation (EXP-03, EXP-04)
+Success rule, fixed before the runs: an episode is stuck if any wall-contact episode lasts at least 2.0 s, or the wall-contact fraction is at least 0.25, or the path length is below 0.25 m. Runs: 5 start poses x 2 repeats x 2 controllers = 20 episodes, 60 s simulation each, 16 ms timestep. A pilot sweep of the stateful turn duration on two poses (25, 40, 50, 60 steps) found 25 and 40 steps still caused contact; 50 steps was the shortest duration that cleared both poses.
+
+| Controller | Turn duration | Stuck episodes | Mean wall-contact fraction | Mean path |
+|---|---|---|---|---|
+| stateful FSM | 50 steps | 0 / 10 | 0.000 | 5.6 m |
+| stateless reaction | decision every step | 8 / 10 | 0.161 | 1.7 m |
+
+The stateful controller escaped all ten episodes. The stateless controller escaped the corner-start episode but failed the other four poses. Full per-episode numbers are in `docs/data/phase1_corner_summary.csv`; plots are `docs/figures/phase1_corner_results.png` and `docs/figures/phase1_corner_trajectories.png`.
 
 ### Issues and Resolutions
 
@@ -86,25 +95,63 @@ The pivot direction is chosen by comparing the two sensor values: the robot turn
 | `NameError` for `turn_left_speed` and `turn_right_speed` | The speed variables were used in the execution branch but never assigned in the detection branch | Assign the speed variables inside the detection branch and use them once in the execution branch |
 | `NameError` for `false` | Python boolean literals are case sensitive (`True` and `False`), so `false` was read as an undefined variable | Corrected the capitalization |
 | Robot drove in reverse when no obstacle was present | Negative velocities from an earlier reverse-motion test were left in the default branch | Restored forward velocities in the default branch |
+| PositionSensor `getPosition` AttributeError | The Webots Python API uses `getValue()` for PositionSensor | Replaced with `getValue()` |
 
 ### Result
-The robot drives forward, turns away from a detected wall, and returns to forward motion after the turn, controlled entirely by the Python controller.
+The robot drives forward, pivots away from a detected wall, and returns to forward motion. The pivot rate and turn duration are measured, the proximity threshold is calibrated at the final speed, and the stateful turn order cleared 10 of 10 corner-grid episodes at 16 ms.
 
 ### Known Limitations and Future Work
-1. **Turning is time-based, not angle-based.** The controller only knows how long it has been turning, not how far it has rotated. `TURN_DURATION = 150` steps was chosen by trial. The kinematic model predicts that for any `basicTimeStep` above about 11 ms this is more than one full rotation ($\omega N \Delta t > 2\pi$), which is far more than needed to clear a wall. The real turn angle has not been measured yet.
-2. **Corner behavior has not been tested systematically** with the final controller.
-3. **The detection threshold was calibrated at a lower speed** than the one used in the final controller (see Calibration Data).
-4. **No quantitative evaluation yet.** The result is described qualitatively.
-
-**Planned work:**
-- Measure the actual turn angle for a given `TURN_DURATION`, compare it with the prediction $\theta = \omega N \Delta t$, and use the difference to calibrate the effective axle length.
-- Replace the timer with angle-based turning using gyroscope data in Phase 5 (integrating angular velocity gives a heading estimate).
-- Add a quantitative evaluation: a fixed number of runs from different start positions, with a defined success criterion such as contact steps per run.
+1. **Turning is time-based at a fixed timestep, not angle-based.** The measured yaw for a 45-step pivot depends strongly on `basicTimeStep` (162.8 deg at 16 ms, 85.2 deg at 32 ms, 56.4 deg at 64 ms), while the wheel encoder rate stays near 215 deg/s. This is a simulation contact-integration limitation and is why all experiments in this project declare `basicTimeStep = 16 ms` in the operating envelope. The timer will be replaced by gyroscope heading feedback in Phase 5.
+2. **Corner behavior was tested at one timestep and one arena size** (`floorSize 2 2`, 60 s per episode). The grid uses 2 repeats per pose and reports descriptive counts, not population confidence intervals.
+3. **The threshold and turn duration were calibrated on one approach geometry** (straight-on wall at 5.0 rad/s). Different approach angles were not tested.
+4. **No gyro heading feedback yet.**
 
 ### References
 - R. Siegwart, I. R. Nourbakhsh, D. Scaramuzza, *Introduction to Autonomous Mobile Robots*, 2nd ed., MIT Press, 2011 (differential drive kinematics).
-- V. Braitenberg, *Vehicles: Experiments in Synthetic Psychology*, MIT Press, 1984 (direct sensor-to-motor coupling; the controller here adds a timer-based state on top of this idea).
+- F. Mondada et al., "The e-puck, a Robot Designed for Education in Engineering," Robotica 2009 (platform).
+- Cyberbotics, Webots R2025a Reference Manual: Gyro, WorldInfo (see `docs/references.md`).
 
----
+## Phase 2: Camera Data Capture
 
-## Phase 2: Not yet started
+### Objective
+Verify that camera frames from the Webots E-puck camera are read with the
+correct shape, byte order, field of view, and timing in Python.
+
+### Approach
+The e-puck camera node was resized to 160 x 120 pixels through the E-puck
+proto fields (`camera_width`, `camera_height`). The controller calls
+`camera.enable(timestep)` and reads `camera.getImage()`, which returns raw BGRA
+bytes. The helper `controllers/rover_vision.py` reshapes to `(height, width,
+4)` and drops the alpha channel for the BGR frame. A bright green sphere
+(radius 0.04 m) is placed at x = 0.45 m as a known reference.
+
+### Data
+- `docs/data/phase2_meta_dt16.json`: width 160, height 120, FOV 0.84 rad
+  (48.13 deg), 30 frames, mean capture processing 0.471 ms, max 0.852 ms.
+- `docs/data/phase2_capture_dt16.csv`: per-step capture time and mean BGR.
+- `docs/data/phase2_observer_dt16.json`: Supervisor pose and target position
+  for the same 30 steps.
+- `docs/data/phase2_frame_dt16.png`: saved frame at step 10.
+
+### Verification
+The saved PNG displays the arena and green sphere with the expected colors.
+A pixel check on the saved RGB image found 818 green pixels with bounding box
+x 63..95, y 38..69; the target is centered near x = 79 (image center is 80),
+consistent with the target at 0.45 m in front of the robot.
+
+### Issues and Resolutions
+| Issue | Cause | Resolution |
+|---|---|---|
+| `ModuleNotFoundError: rover_vision` | Webots starts each controller with its own folder as cwd | Insert the project controllers directory into `sys.path` before import |
+| Controller output written under the controller folder | Relative output path resolved from the controller cwd | Resolve the output directory from `__file__` |
+
+### Result
+Frames are 160 x 120 x 4 BGRA, the BGR view renders the green sphere correctly,
+FOV is 0.84 rad, and processing is below 1 ms per frame on this machine.
+
+### Known Limitations
+1. The camera has no noise or motion blur enabled; real cameras would need
+   those effects tested separately.
+2. Resolution 160 x 120 is a project choice; the default proto resolution is
+   52 x 39.
+

@@ -1,0 +1,2 @@
+tag,timestep_ms,samples,max_ps,first_contact_step,first_over_100_step,lead_time_over_100_s,first_over_120_step,lead_time_over_120_s,first_over_150_step,lead_time_over_150_s,first_over_200_step,lead_time_over_200_s
+dt16_s5,16,1150,1675.0,922,899,0.368,903,0.304,907,0.24,911,0.176
