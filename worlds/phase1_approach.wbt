@@ -8,6 +8,7 @@ EXTERNPROTO "https://raw.githubusercontent.com/cyberbotics/webots/R2025a/project
 WorldInfo {
   basicTimeStep 16
   randomSeed 1
+  optimalThreadCount 1
 }
 Viewpoint {
   orientation 0.707107 0.707107 0 0
@@ -22,7 +23,7 @@ RectangleArena {
 }
 DEF EPUCK E-puck {
   name "epuck"
-  translation -0.5 0 0.02
+  translation -0.5 0 0
   rotation 0 0 1 0
   controller "phase1_approach_logger"
   controllerArgs ["5.0" "dt16_s5" "1150"]

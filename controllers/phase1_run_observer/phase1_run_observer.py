@@ -36,11 +36,9 @@ if mode == "corner":
     x0 = float(sys.argv[4])
     y0 = float(sys.argv[5])
     yaw0 = float(sys.argv[6])
-    robot.step(timestep)
     epuck.getField("translation").setSFVec3f([x0, y0, 0.0])
     epuck.getField("rotation").setSFRotation([0.0, 0.0, 1.0, yaw0])
     epuck.resetPhysics()
-    robot.step(timestep)
 
 rows = []
 step = 0

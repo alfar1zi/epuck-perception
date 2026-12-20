@@ -17,7 +17,7 @@ from controller import Robot
 
 speed = float(sys.argv[1]) if len(sys.argv) > 1 else 5.0
 threshold = float(sys.argv[2]) if len(sys.argv) > 2 else 150.0
-turn_duration = int(sys.argv[3]) if len(sys.argv) > 3 else 25
+turn_duration = int(sys.argv[3]) if len(sys.argv) > 3 else 50
 tag = sys.argv[4] if len(sys.argv) > 4 else "default"
 
 DATA_DIR = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", "..", "docs", "data"))

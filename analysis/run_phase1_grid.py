@@ -7,10 +7,11 @@ CSVs. Scenario definitions and success rules are fixed in this file.
 
 import csv
 import json
+import math
 import os
+import re
 import subprocess
 import sys
-import tempfile
 
 ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), ".."))
 WORLD_TEMPLATE = os.path.join(ROOT, "worlds", "phase1_corner.wbt")
@@ -44,10 +45,11 @@ SUCCESS_RULES = {
 def make_world(controller, args, tag, x0, y0, yaw0):
     text = open(WORLD_TEMPLATE).read()
     text = text.replace('controller "phase1_corner_eval"', f'controller "{controller}"')
-    text = text.replace('controllerArgs ["5.0" "150.0" "25" "corner_run"]', f"controllerArgs {args}")
+    text = re.sub(r'controllerArgs \["5\.0" "150\.0" "[^"]*" "corner_run"\]',
+                  f"controllerArgs {args}", text, count=1)
     text = text.replace(
         'controllerArgs ["corner_run" "corner" "3750" "0.0" "0.0" "0.0"]',
-        f'controllerArgs ["{tag}" "corner" "{MAX_STEPS}" "{x0}" "{y0}" "{yaw0}"]',
+        f'controllerArgs ["{tag}" "corner" "{MAX_STEPS}" "{x0}" "{y0}" "{math.radians(yaw0)}"]',
     )
     return text
 
@@ -132,6 +134,10 @@ def main():
             for rep in range(1, REPEATS + 1):
                 tag = f"{controller_name}_{start_id}_r{rep}"
                 args = args_template.format(tag=tag)
+                for old in (os.path.join(DATA_DIR, f"phase1_corner_observer_{tag}.csv"),
+                            os.path.join(DATA_DIR, f"phase1_corner_controller_{tag}.csv")):
+                    if os.path.exists(old):
+                        os.remove(old)
                 world = make_world(controller, args, tag, x0, y0, yaw0)
                 rc, log = run_world(world, port)
                 port += 1

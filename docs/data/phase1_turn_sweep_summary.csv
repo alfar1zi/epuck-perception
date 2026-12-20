@@ -1,0 +1,9 @@
+run_id,duration_steps,start_id,x0_m,y0_m,yaw0_deg,exit_code,status,duration_s,wall_contact_steps,wall_contact_fraction,longest_contact_s,path_length_m,stuck
+dur25_S1_corner_yaw0,25,S1_corner_yaw0,-0.85,-0.85,0.0,0,ok,59.984,40,0.0107,0.624,5.687,0
+dur40_S1_corner_yaw0,40,S1_corner_yaw0,-0.85,-0.85,0.0,0,ok,59.984,816,0.2176,12.688,5.406,1
+dur50_S1_corner_yaw0,50,S1_corner_yaw0,-0.85,-0.85,0.0,0,ok,59.984,0,0.0,0.0,5.762,0
+dur60_S1_corner_yaw0,60,S1_corner_yaw0,-0.85,-0.85,0.0,0,ok,59.984,0,0.0,0.0,5.757,0
+dur25_S3_bottom_wall,25,S3_bottom_wall,0.0,-0.85,-90.0,0,ok,59.984,1085,0.2893,9.504,5.794,1
+dur40_S3_bottom_wall,40,S3_bottom_wall,0.0,-0.85,-90.0,0,ok,59.984,0,0.0,0.0,5.747,0
+dur50_S3_bottom_wall,50,S3_bottom_wall,0.0,-0.85,-90.0,0,ok,59.984,0,0.0,0.0,5.743,0
+dur60_S3_bottom_wall,60,S3_bottom_wall,0.0,-0.85,-90.0,0,ok,59.984,0,0.0,0.0,5.624,0

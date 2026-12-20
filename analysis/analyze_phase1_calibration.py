@@ -29,7 +29,7 @@ AXLE_M = 0.052
 
 def pivot_summary():
     rows = []
-    for gyro_path in sorted(glob.glob(os.path.join(DATA, "phase1_pivot_gyro_dt*_s5_r*.csv"))):
+    for gyro_path in sorted(glob.glob(os.path.join(DATA, "phase1_pivot_gyro_dt*_s5*.csv"))):
         tag = os.path.basename(gyro_path).replace("phase1_pivot_gyro_", "").replace(".csv", "")
         gt_path = gyro_path.replace("gyro_", "groundtruth_")
         gyro = list(csv.DictReader(open(gyro_path)))
@@ -40,8 +40,10 @@ def pivot_summary():
         yaw0 = float(gt[start - 1]["yaw_rad"])
         yaw_stop = float(gt[end]["yaw_rad"])
         yaw_final = float(gt[-1]["yaw_rad"])
-        wheel = float(gyro[end - 1]["left_pos_rad"]) - float(gyro[start - 1]["left_pos_rad"])
-        gz = [float(r["gyro_z"]) * GYRO_LOOKUP_SCALE for r in gyro[start:end]]
+        # The command set on row `start` takes effect in the following step;
+        # motion is recorded on rows start+1..end inclusive.
+        wheel = float(gyro[end]["left_pos_rad"]) - float(gyro[start]["left_pos_rad"])
+        gz = [float(r["gyro_z"]) * GYRO_LOOKUP_SCALE for r in gyro[start + 1:end + 1]]
         gyro_integral = sum(gz) * dt
         rows.append({
             "tag": tag,
@@ -102,7 +104,7 @@ def plot_pivot():
     axes[0].legend(fontsize=8)
     axes[0].grid(alpha=0.3)
 
-    summary = pivot_summary()
+    summary = [r for r in pivot_summary() if int(r["pivot_steps"]) == 45]
     dts = sorted({r["timestep_ms"] for r in summary})
     yaw_stop = [np.mean([r["yaw_final_deg"] for r in summary if r["timestep_ms"] == dt]) for dt in dts]
     pred = [math.degrees(2 * 5.0 * 0.020 / 0.052 * 45 * dt / 1000.0) for dt in dts]
