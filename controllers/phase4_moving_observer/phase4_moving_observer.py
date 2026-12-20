@@ -33,7 +33,9 @@ while robot.step(timestep) != -1:
     rp = epuck.getPosition()
     ro = epuck.getOrientation()
     yaw = math.atan2(ro[3], ro[0])
-    dx, dy = 0.5 - rp[0], y - rp[1]
+    cam_x = rp[0] + 0.03 * math.cos(yaw)
+    cam_y = rp[1] + 0.03 * math.sin(yaw)
+    dx, dy = 0.5 - cam_x, y - cam_y
     alpha = math.atan2(dy, dx)
     rel = math.atan2(math.sin(alpha - yaw), math.cos(alpha - yaw))
     rows.append((step, t, rp[0], rp[1], yaw, -rel, math.hypot(dx, dy), y))

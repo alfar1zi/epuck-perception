@@ -15,6 +15,7 @@ FIG = os.path.join(ROOT, "docs", "figures")
 
 configs = [("p_kp1", "P Kp=1"), ("p_kp2", "P Kp=2"), ("p_kp4", "P Kp=4"), ("p_kp8", "P Kp=8"),
            ("pd_kp4_kd01", "PD Kp=4 Kd=0.1"), ("pd_kp4_kd02", "PD Kp=4 Kd=0.2"),
+           ("pd_kp4_kd04", "PD Kp=4 Kd=0.4"), ("pid_kp4_kd02_ki1", "PID Kp=4 Kd=0.2 Ki=1"),
            ("pid_kp4_kd02_ki3", "PID Kp=4 Kd=0.2 Ki=3")]
 
 fig, ax = plt.subplots(figsize=(9, 4.5))
@@ -26,7 +27,7 @@ for tag, label in configs:
 ax.axhline(0, color="black", linewidth=0.8)
 ax.set_xlabel("Simulation time (s)")
 ax.set_ylabel("True bearing error (deg, right positive)")
-ax.set_title("Step response: target initially 16.7 deg to the right")
+ax.set_title("Step response: target initially 17.7 deg to the right")
 ax.legend(fontsize=7, ncol=2)
 ax.grid(alpha=0.3)
 fig.tight_layout()
@@ -48,7 +49,7 @@ axes[0].set_ylabel("Settling time to 2% band (s)")
 axes[0].set_title("Settling time by controller")
 axes[0].grid(axis="y", alpha=0.3)
 for i, v in enumerate(settle):
-    axes[0].text(i, v + 0.05, f"{v:.2f}", ha="center", fontsize=7)
+    axes[0].text(i, v + 0.05, "not settled" if abs(v - 4.0) < 1e-9 else f"{v:.2f}", ha="center", fontsize=6)
 axes[1].bar(x, sse, color="#55a868")
 axes[1].set_xticks(x)
 axes[1].set_xticklabels(names, rotation=35, ha="right", fontsize=7)
