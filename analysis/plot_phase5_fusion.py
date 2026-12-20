@@ -45,7 +45,7 @@ for ax, (tag, label, color) in zip(axes, [("hold_d05_f025_r1", "hold", "#4c72b0"
     est = [math.degrees(float(r["estimate_rad"])) for r in ctrl]
     ax.plot(t, true, label="true bearing", color="black", linewidth=1.0)
     ax.plot(t, est, label=f"{label} estimate", color=color, linewidth=1.2)
-    ax.axvspan(250 * 0.016, 281 * 0.016, color="gray", alpha=0.25, label="dropout 0.5 s")
+    ax.axvspan(250 * 0.016 + 0.016, 281 * 0.016 + 0.016, color="gray", alpha=0.25, label="dropout 0.5 s")
     ax.set_xlim(2.0, 6.0)
     ax.set_xlabel("Simulation time (s)")
     ax.set_title(f"{label}: 0.25 Hz target, 0.5 s dropout")

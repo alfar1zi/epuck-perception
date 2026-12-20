@@ -63,7 +63,7 @@ The controller sees only the camera, gyroscope, and proximity sensors. A separat
 
 ## Quick start
 
-Prerequisites: Linux, Webots R2025a, Python 3.12 with NumPy, Matplotlib, Pillow, SciPy, and OpenCV (`opencv-python-headless`).
+Prerequisites: Linux, Webots R2025a, Python 3.12, and the packages in `requirements.txt` (`numpy`, `matplotlib`, `Pillow`, `opencv-python-headless`).
 
 ```bash
 git clone https://github.com/alfar1zi/rover-perception-project.git
@@ -71,7 +71,7 @@ cd rover-perception-project
 webots --batch --mode=fast --no-rendering --stdout --stderr worlds/phase1_approach.wbt
 ```
 
-The smoke run regenerates `docs/data/phase1_approach_sensor_dt16_s5.csv` and `docs/data/phase1_approach_observer_dt16_s5.csv` and exits with status 0 in about 13 s on the tested machine.
+The smoke run regenerates `docs/data/phase1_approach_sensor_dt16_s5.csv` and `docs/data/phase1_approach_observer_dt16_s5.csv` and exits with status 0 in about 4 s on the tested machine (4-13 s across the test runs).
 
 Rendered media (optional, requires an X display):
 

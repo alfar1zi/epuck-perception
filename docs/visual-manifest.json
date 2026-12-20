@@ -1,10 +1,10 @@
 {
-  "release": "v1.0-candidate",
+  "release": "v1.0",
   "note": "Maps each published visual to the run IDs and raw files it comes from.",
   "assets": [
     {
       "path": "docs/media/phase1_demo.gif",
-      "kind": "live simulation frame sequence (realtime render)",
+      "kind": "rendered Webots frame sequence",
       "scenario": "phase1_corner.wbt, stateful FSM, start S1, 0.24-5.76 s (no turn occurs in this window)",
       "run_id": "gif_run",
       "sim_time_window_s": "0.24-5.76",

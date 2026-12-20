@@ -226,8 +226,8 @@ deg.
    tested. Other backgrounds or distractors were not tested.
 2. The operating range inside the arena was tested up to 0.90 m only; the
    detector was not characterized beyond that.
-3. The HSV thresholds were chosen from the rendered frame before the grid and
-   were not retuned after seeing the grid results.
+3. The HSV thresholds were chosen from a rendered frame; the commit history
+   records no retuning after the grid results.
 
 ## Phase 4: Visual Servoing Control
 
