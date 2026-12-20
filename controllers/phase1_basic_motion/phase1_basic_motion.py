@@ -1,70 +1,56 @@
-"""phase1_basic_motion controller."""
+"""Demo controller for worlds/main.wbt: cruise forward, pivot on obstacle.
 
-# You may need to import some classes of the controller module. Ex:
-#  from controller import Robot, Motor, DistanceSensor
+The calibrated stateful controller used for the measured Phase 1 grid is
+controllers/phase1_corner_eval. This file keeps the original interactive demo
+behaviour with the same calibrated parameters (threshold 150, 50-step turn,
+5.0 rad/s).
+"""
+
 from controller import Robot
 
-# create the Robot instance.
 robot = Robot()
-
-# get the time step of the current world.
 timestep = int(robot.getBasicTimeStep())
 
-# You should insert a getDevice-like function in order to get the
-# instance of a device of the robot. Something like:
-#  motor = robot.getDevice('motorname')
-#  ds = robot.getDevice('dsname')
-#  ds.enable(timestep)
+left_motor = robot.getDevice("left wheel motor")
+right_motor = robot.getDevice("right wheel motor")
+left_motor.setPosition(float("inf"))
+right_motor.setPosition(float("inf"))
 
-left_motor = robot.getDevice('left wheel motor')
-right_motor = robot.getDevice('right wheel motor')
-
-left_motor.setPosition(float('inf'))
-right_motor.setPosition(float('inf'))
-
-front_left_sensor = robot.getDevice('ps7')
-front_right_sensor = robot.getDevice('ps0')
-
+front_left_sensor = robot.getDevice("ps7")
+front_right_sensor = robot.getDevice("ps0")
 front_left_sensor.enable(timestep)
 front_right_sensor.enable(timestep)
 
+SPEED = 5.0
+THRESHOLD = 150.0
+TURN_DURATION = 50
+
 turning = False
 turn_counter = 0
-TURN_DURATION = 45
+turn_left_speed = SPEED
+turn_right_speed = -SPEED
 
-# Main loop:
-# - perform simulation steps until Webots is stopping the controller
 while robot.step(timestep) != -1:
-    # Read the sensors:
-    # Enter here functions to read sensor data, like:
-    #  val = ds.getValue()
-
-    # Process sensor data here.
     left_value = front_left_sensor.getValue()
     right_value = front_right_sensor.getValue()
-    
+
     if turning:
         turn_counter -= 1
         if turn_counter <= 0:
             turning = False
-    elif left_value > 150 or right_value > 150:
+    elif left_value > THRESHOLD or right_value > THRESHOLD:
         turning = True
         turn_counter = TURN_DURATION
         if left_value > right_value:
-            turn_left_speed = 5.0
-            turn_right_speed = -5.0
+            turn_left_speed = SPEED
+            turn_right_speed = -SPEED
         else:
-            turn_left_speed = -5.0
-            turn_right_speed = 5.0
-            
+            turn_left_speed = -SPEED
+            turn_right_speed = SPEED
+
     if turning:
         left_motor.setVelocity(turn_left_speed)
-        right_motor.setVelocity(turn_right_speed)        
+        right_motor.setVelocity(turn_right_speed)
     else:
-        left_motor.setVelocity(5.0)
-        right_motor.setVelocity(5.0)
-    # Enter here functions to send actuator commands, like:
-    #  motor.setPosition(10.0)
-    pass
-
-# Enter here exit cleanup code.
+        left_motor.setVelocity(SPEED)
+        right_motor.setVelocity(SPEED)

@@ -6,16 +6,22 @@ of the 25-step pivot at 16 ms. Approach: one run at 16 ms, 5.0 rad/s.
 Every run is a fresh Webots process with a generated world copy.
 """
 
+import csv
 import json
 import os
 import subprocess
 
 ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), ".."))
 WORLDS = os.path.join(ROOT, "worlds")
+DATA = os.path.join(ROOT, "docs", "data")
 TEMPLATE = os.path.join(WORLDS, "calibrate.wbt")
 
 
 def run_pivot(dt_ms, steps, tag, port):
+    for old in (os.path.join(DATA, f"phase1_pivot_gyro_{tag}.csv"),
+                os.path.join(DATA, f"phase1_pivot_groundtruth_{tag}.csv")):
+        if os.path.exists(old):
+            os.remove(old)
     text = open(TEMPLATE).read()
     text = text.replace("basicTimeStep 32", f"basicTimeStep {dt_ms}")
     text = text.replace('controllerArgs ["5.0" "45" "dt32_s5"]',
@@ -57,6 +63,10 @@ def main():
         print(json.dumps(rows[-1]), flush=True)
 
     # Straight approach run (world already has fixed args and one thread).
+    for old in (os.path.join(DATA, "phase1_approach_sensor_dt16_s5.csv"),
+                os.path.join(DATA, "phase1_approach_observer_dt16_s5.csv")):
+        if os.path.exists(old):
+            os.remove(old)
     proc = subprocess.run(
         ["webots", "--batch", "--mode=fast", "--no-rendering",
          "--stdout", "--stderr", "--minimize", f"--port={port}",
@@ -65,6 +75,12 @@ def main():
     rows.append({"kind": "approach", "tag": "dt16_s5", "timestep_ms": 16,
                  "steps": 1150, "repeat": 1, "exit_code": proc.returncode})
     print(json.dumps(rows[-1]), flush=True)
+    out = os.path.join(DATA, "phase1_calibration_runs.csv")
+    with open(out, "w", newline="") as f:
+        w = csv.DictWriter(f, fieldnames=["kind", "tag", "timestep_ms", "steps", "repeat", "exit_code"])
+        w.writeheader()
+        w.writerows(rows)
+    print("WROTE", out, "rows", len(rows))
     print("DONE", len(rows), "runs")
 
 

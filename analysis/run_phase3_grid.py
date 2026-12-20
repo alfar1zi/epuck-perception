@@ -1,7 +1,7 @@
 """Run the Phase 3 color-detection grid.
 
-Grid: 7 ranges x 5 bearings (35 target-present cases) plus 2 target-absent
-negative cases. Each case is a separate Webots world and run. One result row
+Grid: 6 ranges (0.15-0.90 m) x 5 bearings (30 target-present cases) plus 2
+target-absent negative cases. Each case is a separate Webots world and run. One result row
 per case is written to docs/data/phase3_grid_summary.csv.
 """
 

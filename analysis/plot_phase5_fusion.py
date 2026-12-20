@@ -33,24 +33,25 @@ fig.tight_layout()
 fig.savefig(os.path.join(FIG, "phase5_dropout_ablation.png"), dpi=150)
 plt.close(fig)
 
-# Representative trace for 0.25 Hz, 0.5 s dropout
-fig, ax = plt.subplots(figsize=(9, 4))
-for tag, label, color in [("hold_d05_f025_r1", "hold", "#4c72b0"), ("kf_d05_f025_r1", "gyro KF", "#c44e52")]:
+# Representative traces for 0.25 Hz, 0.5 s dropout. Each mode has its own
+# true bearing because the robot trajectories differ after the dropout.
+fig, axes = plt.subplots(1, 2, figsize=(11, 4), sharey=True)
+for ax, (tag, label, color) in zip(axes, [("hold_d05_f025_r1", "hold", "#4c72b0"),
+                                          ("kf_d05_f025_r1", "gyro KF", "#c44e52")]):
     ctrl = list(csv.DictReader(open(os.path.join(DATA, f"phase5_controller_{tag}.csv"))))
     obs = list(csv.DictReader(open(os.path.join(DATA, f"phase5_observer_{tag}.csv"))))
     t = [float(r["time_s"]) for r in obs]
     true = [math.degrees(float(r["true_bearing_right_positive_rad"])) for r in obs]
     est = [math.degrees(float(r["estimate_rad"])) for r in ctrl]
+    ax.plot(t, true, label="true bearing", color="black", linewidth=1.0)
     ax.plot(t, est, label=f"{label} estimate", color=color, linewidth=1.2)
-    if label == "hold":
-        ax.plot(t, true, label="true bearing", color="black", linewidth=0.8, alpha=0.8)
-ax.axvspan(250 * 0.016, 281 * 0.016, color="gray", alpha=0.25, label="dropout 0.5 s")
-ax.set_xlim(2.0, 6.0)
-ax.set_xlabel("Simulation time (s)")
-ax.set_ylabel("Bearing (deg, right positive)")
-ax.set_title("Dropout at 4.0 s: hold vs gyro-aided KF (0.25 Hz target)")
-ax.legend(fontsize=7)
-ax.grid(alpha=0.3)
+    ax.axvspan(250 * 0.016, 281 * 0.016, color="gray", alpha=0.25, label="dropout 0.5 s")
+    ax.set_xlim(2.0, 6.0)
+    ax.set_xlabel("Simulation time (s)")
+    ax.set_title(f"{label}: 0.25 Hz target, 0.5 s dropout")
+    ax.legend(fontsize=7)
+    ax.grid(alpha=0.3)
+axes[0].set_ylabel("Bearing (deg, right positive)")
 fig.tight_layout()
 fig.savefig(os.path.join(FIG, "phase5_dropout_trace.png"), dpi=150)
 plt.close(fig)

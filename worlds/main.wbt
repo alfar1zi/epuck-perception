@@ -6,30 +6,24 @@ EXTERNPROTO "https://raw.githubusercontent.com/cyberbotics/webots/R2025a/project
 EXTERNPROTO "https://raw.githubusercontent.com/cyberbotics/webots/R2025a/projects/robots/gctronic/e-puck/protos/E-puck.proto"
 
 WorldInfo {
+  basicTimeStep 16
+  randomSeed 1
+  optimalThreadCount 1
 }
 Viewpoint {
-  orientation 0.502142651597164 -0.15868671684078334 -0.8501007489381847 3.8241767497357904
-  position 0.07472187084862592 -0.5160562681742514 2.3076691528356004
+  orientation 0.707107 0.707107 0 0
+  position 0 0 2.4
 }
 TexturedBackground {
 }
 TexturedBackgroundLight {
 }
 RectangleArena {
-  translation 0 0 0.00353392
+  floorSize 2 2
 }
-E-puck {
-  hidden position_0_0 -27313.570342004026
-  hidden position_0_1 -27033.463352708102
-  hidden linearVelocity_0 0.09808035309363504 -0.02024539969351169 -1.0455447665363779e-07
-  hidden angularVelocity_0 0.0019952474502608754 0.00966614974571654 -1.7164507434909868e-08
-  hidden rotation_1 0 -1 0 5.9678806357034055
-  hidden linearVelocity_1 0.09812868303517967 -0.020255374901656773 -7.966172277384724e-08
-  hidden angularVelocity_1 1.0127688140041122 4.906434144769759 9.46653369017971e-08
-  hidden rotation_2 0 -1 0 0.7620718586148674
-  hidden linearVelocity_2 0.0981286824750253 -0.02025537454722611 -7.949591585010102e-08
-  hidden angularVelocity_2 1.0127686675697851 4.906434174970939 -9.212639796561024e-08
-  translation -0.0336762715318081 0.38346932786753046 0.0034699724622022296
-  rotation -0.0004743855859779737 -0.004645008611966222 -0.9999890993672436 0.2035597499663728
+DEF EPUCK E-puck {
+  name "epuck"
+  translation 0 0 0
+  rotation 0 0 1 0
   controller "phase1_basic_motion"
 }

@@ -1,9 +1,10 @@
 """Phase 5 sensor-fusion controller: camera bearing + gyro prediction.
 
 Two observation strategies are selected by controllerArgs:
-  sys.argv[1]  mode: "hold" (camera-only zero-order hold) or "kf" (1-D Kalman
-               filter with gyro yaw-rate propagation; during a dropout the
-               filter runs prediction only)
+  sys.argv[1]  mode: "hold" (camera-only zero-order hold), "kf" (1-D Kalman
+               filter with gyro yaw-rate propagation) or "kf_matched" (same
+               filter, but the pre-dropout estimate is the measurement so the
+               dropout starts from the same bearing as hold)
   sys.argv[2]  dropout_start_step (camera frames ignored from here)
   sys.argv[3]  dropout_steps (number of steps with camera dropped)
   sys.argv[4]  output tag
@@ -83,6 +84,15 @@ while robot.step(timestep) != -1:
         if measurement_used:
             estimate = z
             has_estimate = True
+    elif mode == "kf_matched":
+        if in_dropout:
+            if has_estimate:
+                estimate = estimate + omega * dt
+                P = P + Q
+        elif measurement_used:
+            estimate = z
+            has_estimate = True
+            P = R
     else:  # kf
         if has_estimate:
             # Bearing is right-positive and the robot yaws CCW for positive

@@ -12,13 +12,26 @@ DATA = os.path.join(ROOT, "docs", "data")
 
 
 def main():
+    ctrl_path = os.path.join(DATA, "phase4_controller_moving_p_kp4.csv")
+    obs_path = os.path.join(DATA, "phase4_moving_observer_p_kp4.csv")
+    for old in (ctrl_path, obs_path):
+        if os.path.exists(old):
+            os.remove(old)
     proc = subprocess.run(
         ["webots", "--batch", "--mode=fast", "--no-rendering",
          "--stdout", "--stderr", "--minimize", "--port=2790", WORLD],
         capture_output=True, text=True, timeout=90)
     print("exit", proc.returncode)
-    ctrl = list(csv.DictReader(open(os.path.join(DATA, "phase4_controller_moving_p_kp4.csv"))))
-    obs = list(csv.DictReader(open(os.path.join(DATA, "phase4_moving_observer_p_kp4.csv"))))
+    if proc.returncode != 0 or not os.path.exists(ctrl_path) or not os.path.exists(obs_path):
+        summary = {"exit_code": proc.returncode, "status": "failed"}
+        print(json.dumps(summary))
+        with open(os.path.join(DATA, "phase4_moving_summary.csv"), "w", newline="") as f:
+            w = csv.DictWriter(f, fieldnames=list(summary.keys()))
+            w.writeheader()
+            w.writerow(summary)
+        return
+    ctrl = list(csv.DictReader(open(ctrl_path)))
+    obs = list(csv.DictReader(open(obs_path)))
     n = min(len(ctrl), len(obs))
     true = [math.degrees(float(obs[i]["true_bearing_right_positive_rad"])) for i in range(n)]
     meas = [math.degrees(float(ctrl[i]["error_rad"])) for i in range(n)]
@@ -27,6 +40,8 @@ def main():
     meas_rmse = math.sqrt(sum(e * e for e in meas_err) / n)
     detection = sum(int(r["detected"]) for r in ctrl) / len(ctrl)
     summary = {
+        "exit_code": proc.returncode,
+        "status": "ok",
         "frames": n,
         "detection_rate": round(detection, 4),
         "tracking_bearing_rmse_deg": round(tracking_rmse, 4),

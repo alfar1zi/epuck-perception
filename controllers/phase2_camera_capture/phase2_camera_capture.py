@@ -1,8 +1,7 @@
 """Phase 2 camera capture: verify frame format, FOV, resolution, and timing.
 
 Arguments:
-  sys.argv[1]  output directory for the frame image and CSV
-  sys.argv[2]  output tag
+  sys.argv[1]  output tag (default dt16)
 """
 
 import csv

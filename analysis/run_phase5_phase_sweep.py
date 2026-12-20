@@ -1,6 +1,6 @@
 """Exploratory Phase 5 dropout-phase sweep.
 
-The frozen grid drops the camera at step 250 (4.016 s), which is a zero crossing
+The primary grid drops the camera at step 250 (4.016 s), which is a zero crossing
 for both target sinusoids. This sweep repeats the 0.5 s dropout (31 steps) at
 four phase offsets (0, pi/2, pi, 3pi/2) for both profiles and both modes.
 Target amplitude is 0.15 m, x = 0.5 m; one run per cell.

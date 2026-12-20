@@ -1,0 +1,17 @@
+kind,tag,timestep_ms,steps,repeat,exit_code
+pivot,dt8_s5_r1,8,45,1,0
+pivot,dt8_s5_r2,8,45,2,0
+pivot,dt8_s5_r3,8,45,3,0
+pivot,dt16_s5_r1,16,45,1,0
+pivot,dt16_s5_r2,16,45,2,0
+pivot,dt16_s5_r3,16,45,3,0
+pivot,dt32_s5_r1,32,45,1,0
+pivot,dt32_s5_r2,32,45,2,0
+pivot,dt32_s5_r3,32,45,3,0
+pivot,dt64_s5_r1,64,45,1,0
+pivot,dt64_s5_r2,64,45,2,0
+pivot,dt64_s5_r3,64,45,3,0
+pivot,dt16_s5_n25_r1,16,25,1,0
+pivot,dt16_s5_n25_r2,16,25,2,0
+pivot,dt16_s5_n25_r3,16,25,3,0
+approach,dt16_s5,16,1150,1,0

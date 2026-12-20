@@ -1,7 +1,7 @@
 """Run the Phase 4 visual-servoing step-response grid.
 
 Target is fixed at (0.5, -0.15) m so the initial true bearing is about
-0.291 rad to the right. Each controller variant turns the robot to null the
+0.309 rad (17.7 deg) to the right. Each controller variant turns the robot to null the
 camera bearing error. Metrics are computed from the Supervisor ground truth.
 """
 
