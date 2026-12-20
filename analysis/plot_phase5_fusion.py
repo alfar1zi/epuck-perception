@@ -65,10 +65,35 @@ for mode, color in [("hold", "#4c72b0"), ("kf", "#c44e52")]:
 ax.set_ylim(0, 1.0)
 ax.set_xlabel("Camera dropout duration (s)")
 ax.set_ylabel("Bearing RMSE during dropout (deg)")
-ax.set_title("Static target: both strategies equal (~0.285 deg detector offset)")
+ax.set_title("Static target: both strategies equal (~0.303 deg residual)")
 ax.legend(fontsize=8)
 ax.grid(alpha=0.3)
 fig.tight_layout()
 fig.savefig(os.path.join(FIG, "phase5_static_control.png"), dpi=150)
 plt.close(fig)
 print("wrote phase5 figures")
+
+# Phase sweep: 0.5 s dropout at four target phases
+ps = list(csv.DictReader(open(os.path.join(DATA, "phase5_phase_sweep_summary.csv"))))
+fig, axes = plt.subplots(1, 2, figsize=(11, 4))
+for ax, freq in zip(axes, ["0.25", "0.5"]):
+    phases = ["ph000", "ph090", "ph180", "ph270"]
+    labels = ["0", "pi/2", "pi", "3pi/2"]
+    x = np.arange(len(phases))
+    w = 0.38
+    for idx, (mode, color) in enumerate([("hold", "#4c72b0"), ("kf", "#c44e52")]):
+        vals = [float(next(r["dropout_bearing_rmse_deg"] for r in ps
+                           if r["profile_hz"] == freq and r["phase_tag"] == ph and r["mode"] == mode))
+                for ph in phases]
+        ax.bar(x + (idx - 0.5) * w, vals, w, color=color, label=mode)
+    ax.set_xticks(x)
+    ax.set_xticklabels(labels)
+    ax.set_xlabel("Target phase at dropout (rad)")
+    ax.set_ylabel("Bearing RMSE during dropout (deg)")
+    ax.set_title(f"0.5 s dropout phase sweep, {freq} Hz")
+    ax.legend(fontsize=8)
+    ax.grid(axis="y", alpha=0.3)
+fig.tight_layout()
+fig.savefig(os.path.join(FIG, "phase5_phase_sweep.png"), dpi=150)
+plt.close(fig)
+print("wrote phase5_phase_sweep.png")

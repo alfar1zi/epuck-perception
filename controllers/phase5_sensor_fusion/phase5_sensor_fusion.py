@@ -2,7 +2,8 @@
 
 Two observation strategies are selected by controllerArgs:
   sys.argv[1]  mode: "hold" (camera-only zero-order hold) or "kf" (1-D Kalman
-               with gyro yaw-rate prediction)
+               filter with gyro yaw-rate propagation; during a dropout the
+               filter runs prediction only)
   sys.argv[2]  dropout_start_step (camera frames ignored from here)
   sys.argv[3]  dropout_steps (number of steps with camera dropped)
   sys.argv[4]  output tag
@@ -34,11 +35,13 @@ DATA_DIR = os.path.join(ROOT, "docs", "data")
 os.makedirs(DATA_DIR, exist_ok=True)
 OUT_PATH = os.path.join(DATA_DIR, f"phase5_controller_{tag}.csv")
 
-# Noise parameters estimated before the dropout runs:
-# R from static camera bearing residual (8e-5 rad std) -> 6.4e-9
-# Q from gyro/ground-truth pivot residual (1.8e-4 rad per step) -> 3.24e-8
-R = 6.4e-9
-Q = 3.24e-8
+# Fixed filter tuning constants chosen from an earlier residual scale:
+# R = (0.00497 rad)^2 (~0.285 deg static residual),
+# Q = (0.0014 rad/step)^2 (~0.08 deg/step). They were not re-estimated after
+# the off-by-one calibration fix. During a dropout only the prediction runs,
+# so R/Q affect the pre-dropout estimate and the first post-dropout update.
+R = 2.47e-5
+Q = 1.96e-6
 GYRO_LOOKUP_SCALE = 13.315805 / 100000.0
 WHEEL_LIMIT = 5.0
 
