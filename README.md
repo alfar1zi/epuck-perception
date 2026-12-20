@@ -6,7 +6,7 @@
 
 ![Phase 1 reactive obstacle avoidance demo](docs/media/phase1_demo.gif)
 
-*Sequence of rendered frames from the stateful reactive controller in `phase1_corner.wbt` (start S1, 16 ms timestep, 5.76 s of simulation). A 50-step turn after proximity warning keeps the robot out of the arena corner where the stateless baseline got stuck 8/10 times.*
+*Sequence of rendered frames from the stateful reactive controller in `worlds/phase1_corner.wbt` (start S1, 16 ms timestep, 5.76 s of simulation). The robot drives forward in this short clip; the first turn occurs at 17.94 s, outside the clip. In the full 60 s grid the stateful 50-step turn had 0/10 stuck episodes; the stateless baseline had 4/10 stuck (bottom and left walls).*
 
 ## Overview
 
@@ -21,21 +21,21 @@ The built artifact includes the controller code, 9 Webots worlds, runnable exper
 | Arena / target | 2 m x 2 m RectangleArena, green sphere radius 0.04 m |
 | Camera | 160 x 120 px, FOV 0.84 rad |
 | Control | P pivot on camera bearing, +-5.0 rad/s |
-| Measured runs | 20 corner episodes, 37 detection cases, 9 controller configs, 1 moving-target run, 24 dropout runs, 12 static-control runs |
+| Measured runs | 20 corner episodes, 8 turn-sweep runs, 32 detection cases, 9 controller configs, 1 moving-target run, 24 dropout runs, 12 static-control runs, 16 phase-sweep runs |
 
 ## Key results
 
-In the frozen Phase 5 ablation, gyro-aided prediction **did not reduce** bearing tracking error during camera dropouts. Holding the last camera bearing gave 0.43 to 9.42 deg RMSE over 0.2 to 1.0 s dropouts; a 1-D Kalman filter with gyro yaw-rate prediction gave 3.15 to 12.14 deg RMSE in the same six condition cells (n = 2 identical repeats per cell, 24 runs). The static-target control (12 runs) gave 0.285 deg for both strategies, confirming that the predictor only acts when the robot is rotating.
+In the frozen Phase 5 ablation, gyro-aided prediction **did not reduce** bearing tracking error during camera dropouts. Holding the last camera bearing gave 0.84 to 9.90 deg RMSE over 0.208 to 1.008 s dropouts; a 1-D Kalman filter with gyro yaw-rate propagation gave 4.79 to 15.49 deg RMSE in the same six condition cells (2 identical repeats per cell, 24 runs, effective n = 1 per cell). The static-target control (12 runs) gave 0.303 deg for hold and 0.304 deg for the filter. An exploratory 16-run phase sweep showed the direction of the effect depends on target phase: the filter was worse at phases 0 and pi and better at pi/2 and 3pi/2, so the frozen result is phase-specific.
 
 | Experiment | Metric | Result | Conditions |
 |---|---|---|---|
-| Corner avoidance, stateful vs stateless | Stuck episodes | 0/10 vs 8/10 | 5 start poses x 2 repeats, 60 s, 16 ms |
-| Pivot at 5 rad/s for 45 steps | Final yaw | -162.8 deg at 16 ms, -85.2 deg at 32 ms, -56.4 deg at 64 ms | Timestep sweep, 3 identical repeats |
-| Proximity threshold | Warning lead time | 0.240 s (15 steps) before contact | Threshold 150, straight approach, 16 ms |
-| Green-target detection | Detection rate | 1.00 over 0.15 to 0.90 m; 0.00 at 1.20 m | 7 ranges x 5 bearings, 20 frames each, 0/40 false positives |
-| Bearing step response | Settling time | P Kp=4: 1.728 s; P Kp=8: 0.864 s; PID Ki=3: 3.424 s with 15.13% overshoot | Initial bearing 16.7 deg, 4.0 s |
-| Moving-target tracking | Bearing RMSE | 5.55 deg, 500/500 frames detected | y = 0.15 sin(2*pi*0.25*t), 8.0 s, P Kp=4 |
-| Dropout ablation | Bearing RMSE | Hold 0.43 to 9.42 deg; gyro KF 3.15 to 12.14 deg | 2 profiles x 3 dropouts x 2 modes x 2 repeats |
+| Corner avoidance, stateful vs stateless | Stuck episodes | 0/10 vs 4/10 | 5 start poses x 2 repeats, 60 s, 16 ms |
+| Pivot at 5 rad/s for 45 steps | Yaw at stop | -162.8 deg at 16 ms, -85.2 deg at 32 ms, -56.4 deg at 64 ms | Timestep sweep, 3 identical repeats |
+| Proximity threshold | Warning lead time | 0.224 s (14 steps) before contact | Threshold 150, straight approach, 16 ms |
+| Green-target detection | Detection rate | 1.00 over 0.15 to 0.90 m | 6 ranges x 5 bearings, 20 frames each, 0/40 false positives |
+| Bearing step response | Settling time | P Kp=4: 1.728 s; P Kp=8: 0.880 s; PID Ki=3: 3.424 s with 15.14% overshoot | Initial bearing 17.7 deg, 4.0 s |
+| Moving-target tracking | Bearing RMSE | 5.90 deg, 500/500 frames detected | y = 0.15 sin(2*pi*0.25*t), 8.0 s, P Kp=4 |
+| Dropout ablation | Bearing RMSE | Hold 0.84 to 9.90 deg; gyro KF 4.79 to 15.49 deg | 2 profiles x 3 dropouts x 2 modes x 2 repeats, one phase |
 
 The full per-run tables are in [docs/data](docs/data) and [docs/experiments.md](docs/experiments.md). The protocol, metric definitions, and thresholds fixed before the runs are in [docs/research-plan.md](docs/research-plan.md).
 
@@ -47,18 +47,18 @@ flowchart LR
     B --> C["Pinhole bearing estimate"]
     D["Gyroscope yaw rate"] --> E["Bearing estimator: hold or 1-D KF"]
     C --> E
-    E --> F["P pivot u = Kp * error, saturated at 5 rad/s"]
+    E --> F["P pivot u = Kp * error, limited to 5 rad/s"]
     F --> G["Differential drive: left = u, right = -u"]
     G --> A
     H["Supervisor observer: pose, bearing, contact points"] -.->|evaluation only| I["CSV logs and metrics"]
     A -.->|camera frames| I
 ```
 
-The controller sees only the camera, gyroscope, and proximity sensors. A separate Supervisor controller records robot pose, robot-relative bearing, and wall-contact points for evaluation; it is never connected to the controller. Phase 2 measured frame layout and FOV, Phase 3 characterized detector range, and Phase 4 selected the bearing controller before the Phase 5 ablation was frozen.
+The controller sees only the camera, gyroscope, and proximity sensors. A separate Supervisor controller records robot pose, camera-position robot-relative bearing, and wall-contact points for evaluation; it is never connected to the controller. Phase 2 measured frame layout and FOV, Phase 3 characterized detector range inside the arena, and Phase 4 selected the bearing controller. The Phase 5 grid is defined in `analysis/run_phase5_ablation.py`; its dropout is scheduled at one target phase, and the phase sweep is marked exploratory.
 
 ![Phase 5 dropout ablation](docs/figures/phase5_dropout_ablation.png)
 
-*Bearing RMSE during the dropout window. The gyro-aided filter is above the hold baseline in every cell (`docs/data/phase5_ablation_summary.csv`).*
+*Bearing RMSE during the dropout window at the frozen dropout phase. The gyro-aided filter is above the hold baseline in all six cells (`docs/data/phase5_ablation_summary.csv`); the phase sweep in `docs/figures/phase5_phase_sweep.png` shows the reverse at two other phases.*
 
 ## Quick start
 
@@ -72,35 +72,52 @@ webots --batch --mode=fast --no-rendering --stdout --stderr worlds/phase1_approa
 
 The smoke run regenerates `docs/data/phase1_approach_sensor_dt16_s5.csv` and `docs/data/phase1_approach_observer_dt16_s5.csv` and exits with status 0 in about 13 s on the tested machine.
 
+Rendered media (optional, requires an X display):
+
+```bash
+Xephyr :98 -screen 1280x800x24 -ac &
+DISPLAY=:98 webots --batch --mode=fast --stdout --stderr worlds/phase2_camera.wbt
+# Phase 1 frames: controller phase1_frame_exporter args are
+# (output_dir, comma-separated steps, prefix), then:
+python3 analysis/make_phase1_media.py /path/to/frames
+```
+
 ## Reproduce
 
 ```bash
-python3 analysis/run_phase1_grid.py          # 20 corner episodes
+python3 analysis/run_phase1_calibration.py   # 15 pivot runs + approach
 python3 analysis/analyze_phase1_calibration.py
+python3 analysis/run_phase1_grid.py          # 20 corner episodes
+python3 analysis/run_phase1_turn_sweep.py    # 8 turn-duration runs
 python3 analysis/plot_phase1_corner.py
-python3 analysis/run_phase3_grid.py          # 37 detection cases
+python3 analysis/run_phase3_grid.py          # 32 detection cases
 python3 analysis/plot_phase3_detection.py
+python3 analysis/make_phase3_overlay.py
 python3 analysis/run_phase4_grid.py          # 9 controller configurations
+python3 analysis/run_phase4_moving.py        # moving-target run
 python3 analysis/plot_phase4_control.py
 python3 analysis/run_phase5_ablation.py      # 24 dropout runs
+python3 analysis/run_phase5_static_control.py
+python3 analysis/run_phase5_phase_sweep.py   # exploratory 16-run phase sweep
 python3 analysis/plot_phase5_fusion.py
 ```
 
-Outputs are under `docs/data/`, `docs/figures/`, and `docs/media/`. Rendered stills and the GIF used an isolated Xephyr display and `controllers/phase1_frame_exporter`; the commands are in [docs/phase-notes.md](docs/phase-notes.md). Every published visual maps to its run IDs and raw files in [docs/visual-manifest.json](docs/visual-manifest.json).
+Outputs are under `docs/data/`, `docs/figures/`, and `docs/media/`. Every published visual maps to its run IDs and raw files in [docs/visual-manifest.json](docs/visual-manifest.json).
 
 ## Experiments
 
 | EXP | Phase | Question | Result summary | Data |
 |---|---|---|---|---|
 | 01 | 1 | Pivot yaw vs timestep | -162.8 / -85.2 / -56.4 deg at 16 / 32 / 64 ms | [summary](docs/data/phase1_pivot_summary.csv) |
-| 02 | 1 | Threshold calibration at 5 rad/s | Threshold 150 gives 0.240 s warning | [summary](docs/data/phase1_approach_summary.csv) |
-| 03 | 1 | Corner grid, stateful vs stateless | 0/10 vs 8/10 stuck | [summary](docs/data/phase1_corner_summary.csv) |
-| 04 | 1 | Turn-duration sweep | 50 steps shortest clearing turn | [card](docs/experiments.md#exp-04-turn-duration-sweep-for-the-stateful-controller) |
+| 02 | 1 | Threshold calibration at 5 rad/s | Threshold 150 gives 0.224 s warning | [summary](docs/data/phase1_approach_summary.csv) |
+| 03 | 1 | Corner grid, stateful vs stateless | 0/10 vs 4/10 stuck | [summary](docs/data/phase1_corner_summary.csv) |
+| 04 | 1 | Turn-duration sweep | 50 steps shortest clearing turn | [summary](docs/data/phase1_turn_sweep_summary.csv) |
 | 05 | 2 | Camera format, FOV, timing | 160x120 BGRA, 0.84 rad, 0.471 ms mean | [meta](docs/data/phase2_meta_dt16.json) |
-| 06 | 3 | Detection range and bearing grid | 100% at 0.15-0.90 m, 0% at 1.20 m | [summary](docs/data/phase3_grid_summary.csv) |
-| 07 | 4 | P/PD/PID step response | P Kp=8 fastest (0.864 s); PD slower; PID overshoots | [summary](docs/data/phase4_grid_summary.csv) |
-| 08 | 4 | Moving-target tracking | 5.55 deg RMSE, 500/500 frames detected | [log](docs/data/phase4_moving_observer_p_kp4.csv) |
-| 09 | 5 | Camera-dropout ablation | Hold beat gyro KF in all 6 cells | [summary](docs/data/phase5_ablation_summary.csv) |
+| 06 | 3 | Detection range and bearing grid | 100% at 0.15-0.90 m | [summary](docs/data/phase3_grid_summary.csv) |
+| 07 | 4 | P/PD/PID step response | P Kp=8 fastest (0.880 s); PD slower; PID overshoots | [summary](docs/data/phase4_grid_summary.csv) |
+| 08 | 4 | Moving-target tracking | 5.90 deg RMSE, 500/500 frames detected | [summary](docs/data/phase4_moving_summary.csv) |
+| 09 | 5 | Camera-dropout ablation | Hold beat gyro KF in all 6 frozen cells; phase-dependent | [summary](docs/data/phase5_ablation_summary.csv) |
+| 10 | 5 | Dropout-phase sweep (exploratory) | KF worse at 0/pi, better at pi/2/3pi/2 | [summary](docs/data/phase5_phase_sweep_summary.csv) |
 
 Detailed derivations and failure notes: [docs/phase-notes.md](docs/phase-notes.md). Narrative report: [REPORT.md](REPORT.md).
 
@@ -108,9 +125,9 @@ Detailed derivations and failure notes: [docs/phase-notes.md](docs/phase-notes.m
 
 - **Timestep-dependent turning.** A fixed-step pivot produced different yaw angles at 16, 32, and 64 ms. Later experiments were fixed at 16 ms and comparisons across timesteps were not made.
 - **PD/PID were not useful here.** Positive derivative gain slowed the response; integral action added 6 to 15% overshoot. P alone was adequate.
-- **Gyro prediction failed under dropout.** The predictor models robot yaw only, not target motion, and inside the closed loop it reduced the turn command while the target kept moving.
-- **Detector is range-limited.** At 1.20 m the projected sphere falls below the 20 px minimum contour area.
-- **Simulation only.** One arena, one target color and lighting, one timestep, deterministic repeats. The grids are descriptive for the fixed conditions, not population estimates. ROS2 and hardware were not tested.
+- **Gyro prediction failed under dropout at the frozen phase.** The predictor models robot yaw only, not target motion, and inside the closed loop it reduced the turn command while the target kept moving. The phase sweep shows the reverse at two other phases, so the effect is phase-dependent.
+- **Detector is range-limited.** Inside the 2 m arena the tested range ends at 0.90 m; the earlier 1.20 m point was outside the arena and removed. Close-range cells are clipped by the image border.
+- **Simulation only.** One arena, one target color and lighting, one timestep, deterministic repeats (effective n = 1 per cell). The grids are descriptive for the fixed conditions, not population estimates. ROS2 and hardware were not tested.
 
 ## Repository layout
 

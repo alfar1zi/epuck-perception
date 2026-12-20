@@ -5,111 +5,188 @@
     {
       "path": "docs/media/phase1_demo.gif",
       "kind": "live simulation frame sequence (realtime render)",
-      "scenario": "phase1_corner.wbt, stateful FSM, start (-0.85, -0.85, 0 deg)",
+      "scenario": "phase1_corner.wbt, stateful FSM, start S1, 0.24-5.76 s (no turn occurs in this window)",
       "run_id": "gif_run",
       "sim_time_window_s": "0.24-5.76",
-      "raw": ["docs/data/phase1_corner_controller_gif_run.csv"],
-      "generation": "controllers/phase1_frame_exporter (steps every 3) + analysis/make_phase1_media.py"
+      "raw": [
+        "docs/data/phase1_corner_controller_gif_run.csv"
+      ],
+      "generation": "controllers/phase1_frame_exporter + analysis/make_phase1_media.py <frames_dir>"
     },
     {
       "path": "docs/media/phase1_still_1.png",
       "kind": "live simulation still",
       "sim_step": 60,
-      "run_id": "gif_run"
+      "run_id": "gif_run",
+      "raw": [
+        "docs/data/phase1_corner_controller_gif_run.csv"
+      ],
+      "generation": "analysis/make_phase1_media.py <frames_dir>"
     },
     {
       "path": "docs/media/phase1_still_2.png",
       "kind": "live simulation still",
       "sim_step": 150,
-      "run_id": "gif_run"
+      "run_id": "gif_run",
+      "raw": [
+        "docs/data/phase1_corner_controller_gif_run.csv"
+      ],
+      "generation": "analysis/make_phase1_media.py <frames_dir>"
     },
     {
       "path": "docs/media/phase1_still_3.png",
       "kind": "live simulation still",
       "sim_step": 300,
-      "run_id": "gif_run"
+      "run_id": "gif_run",
+      "raw": [
+        "docs/data/phase1_corner_controller_gif_run.csv"
+      ],
+      "generation": "analysis/make_phase1_media.py <frames_dir>"
     },
     {
       "path": "docs/figures/phase1_pivot_response.png",
       "kind": "plot regenerated from raw CSV",
-      "runs": ["dt8_s5_r1..r3", "dt16_s5_r1..r3", "dt32_s5_r1..r3", "dt64_s5_r1..r3"],
-      "raw": ["docs/data/phase1_pivot_summary.csv", "docs/data/phase1_pivot_gyro_*.csv", "docs/data/phase1_pivot_groundtruth_*.csv"],
+      "runs": [
+        "dt8_s5_r1..r3",
+        "dt16_s5_r1..r3",
+        "dt32_s5_r1..r3",
+        "dt64_s5_r1..r3",
+        "dt16_s5_n25_r1..r3"
+      ],
+      "raw": [
+        "docs/data/phase1_pivot_summary.csv",
+        "docs/data/phase1_pivot_gyro_*.csv",
+        "docs/data/phase1_pivot_groundtruth_*.csv"
+      ],
       "generation": "analysis/analyze_phase1_calibration.py"
     },
     {
       "path": "docs/figures/phase1_threshold_calibration.png",
       "kind": "plot regenerated from raw CSV",
       "run_id": "dt16_s5",
-      "raw": ["docs/data/phase1_approach_sensor_dt16_s5.csv", "docs/data/phase1_approach_observer_dt16_s5.csv"],
+      "raw": [
+        "docs/data/phase1_approach_sensor_dt16_s5.csv",
+        "docs/data/phase1_approach_observer_dt16_s5.csv"
+      ],
       "generation": "analysis/analyze_phase1_calibration.py"
     },
     {
       "path": "docs/figures/phase1_corner_results.png",
       "kind": "plot regenerated from raw CSV",
       "runs": "phase1_corner_summary.csv rows (20 episodes)",
-      "raw": ["docs/data/phase1_corner_summary.csv"],
+      "raw": [
+        "docs/data/phase1_corner_summary.csv"
+      ],
       "generation": "analysis/plot_phase1_corner.py"
     },
     {
       "path": "docs/figures/phase1_corner_trajectories.png",
       "kind": "plot regenerated from raw CSV",
-      "runs": ["stateful_S1_corner_yaw0_r1", "stateless_S1_corner_yaw0_r1"],
-      "raw": ["docs/data/phase1_corner_observer_stateful_S1_corner_yaw0_r1.csv", "docs/data/phase1_corner_observer_stateless_S1_corner_yaw0_r1.csv"],
+      "runs": [
+        "stateful_S1_corner_yaw0_r1",
+        "stateless_S1_corner_yaw0_r1"
+      ],
+      "raw": [
+        "docs/data/phase1_corner_observer_stateful_S1_corner_yaw0_r1.csv",
+        "docs/data/phase1_corner_observer_stateless_S1_corner_yaw0_r1.csv"
+      ],
       "generation": "analysis/plot_phase1_corner.py"
     },
     {
       "path": "docs/figures/phase3_detection_grid.png",
       "kind": "plot regenerated from raw CSV",
       "runs": "37 grid cases in phase3_grid_summary.csv",
-      "raw": ["docs/data/phase3_grid_summary.csv"],
+      "raw": [
+        "docs/data/phase3_grid_summary.csv"
+      ],
       "generation": "analysis/plot_phase3_detection.py"
     },
     {
       "path": "docs/figures/phase3_overlay_example.png",
       "kind": "detection overlay on a saved camera frame",
-      "raw": ["docs/data/phase2_frame_dt16.png"],
-      "note": "overlay computed with controllers/rover_vision.py detect_green; illustrative frame, not a scored grid cell"
+      "raw": [
+        "docs/data/phase2_frame_dt16.png"
+      ],
+      "note": "overlay computed with controllers/rover_vision.py detect_green; illustrative frame, not a scored grid cell",
+      "generation": "analysis/make_phase3_overlay.py"
     },
     {
       "path": "docs/figures/phase4_step_response.png",
       "kind": "plot regenerated from raw CSV",
-      "runs": ["p_kp1", "p_kp2", "p_kp4", "p_kp8", "pd_kp4_kd01", "pd_kp4_kd02", "pid_kp4_kd02_ki3"],
-      "raw": ["docs/data/phase4_observer_*.csv"],
+      "runs": [
+        "p_kp1",
+        "p_kp2",
+        "p_kp4",
+        "p_kp8",
+        "pd_kp4_kd01",
+        "pd_kp4_kd02",
+        "pd_kp4_kd04",
+        "pid_kp4_kd02_ki1",
+        "pid_kp4_kd02_ki3"
+      ],
+      "raw": [
+        "docs/data/phase4_observer_*.csv"
+      ],
       "generation": "analysis/plot_phase4_control.py"
     },
     {
       "path": "docs/figures/phase4_control_summary.png",
       "kind": "plot regenerated from raw CSV",
-      "raw": ["docs/data/phase4_grid_summary.csv"],
+      "raw": [
+        "docs/data/phase4_grid_summary.csv"
+      ],
       "generation": "analysis/plot_phase4_control.py"
     },
     {
       "path": "docs/figures/phase4_moving_target.png",
       "kind": "plot regenerated from raw CSV",
       "run_id": "moving_p_kp4",
-      "raw": ["docs/data/phase4_moving_observer_p_kp4.csv"],
+      "raw": [
+        "docs/data/phase4_moving_observer_p_kp4.csv"
+      ],
       "generation": "analysis/plot_phase4_control.py"
     },
     {
       "path": "docs/figures/phase5_dropout_ablation.png",
       "kind": "plot regenerated from raw CSV",
       "runs": "24-run phase5_ablation_summary.csv (2 repeats identical)",
-      "raw": ["docs/data/phase5_ablation_summary.csv"],
+      "raw": [
+        "docs/data/phase5_ablation_summary.csv"
+      ],
       "generation": "analysis/plot_phase5_fusion.py"
     },
     {
       "path": "docs/figures/phase5_dropout_trace.png",
       "kind": "plot regenerated from raw CSV",
-      "runs": ["hold_d05_f025_r1", "kf_d05_f025_r1"],
-      "raw": ["docs/data/phase5_controller_hold_d05_f025_r1.csv", "docs/data/phase5_controller_kf_d05_f025_r1.csv", "docs/data/phase5_observer_hold_d05_f025_r1.csv"],
+      "runs": [
+        "hold_d05_f025_r1",
+        "kf_d05_f025_r1"
+      ],
+      "raw": [
+        "docs/data/phase5_controller_hold_d05_f025_r1.csv",
+        "docs/data/phase5_controller_kf_d05_f025_r1.csv",
+        "docs/data/phase5_observer_hold_d05_f025_r1.csv",
+        "docs/data/phase5_observer_kf_d05_f025_r1.csv"
+      ],
       "generation": "analysis/plot_phase5_fusion.py"
     },
     {
       "path": "docs/figures/phase5_static_control.png",
       "kind": "plot regenerated from raw CSV",
       "runs": "12-run exploratory static-target sweep",
-      "raw": ["docs/data/phase5_ablation_static_summary.csv"],
-      "generation": "analysis/plot_phase5_fusion.py"
+      "raw": [
+        "docs/data/phase5_ablation_static_summary.csv"
+      ],
+      "generation": "analysis/run_phase5_static_control.py + analysis/plot_phase5_fusion.py"
+    },
+    {
+      "path": "docs/figures/phase5_phase_sweep.png",
+      "kind": "plot regenerated from raw CSV",
+      "runs": "16-run exploratory phase sweep",
+      "raw": [
+        "docs/data/phase5_phase_sweep_summary.csv"
+      ],
+      "generation": "analysis/run_phase5_phase_sweep.py + analysis/plot_phase5_fusion.py"
     }
   ]
 }

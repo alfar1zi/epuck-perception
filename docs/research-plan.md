@@ -1,7 +1,11 @@
 # Research Plan and Operating Envelope
 
-This document fixes the research question, operating envelope, primary metric,
-guardrails, and success thresholds before the later experiments are opened.
+This document records the research question, operating envelope, primary
+metric, guardrails, and success thresholds used for the study. It was written
+during Phase 1 (commit 9c0e2be) and revised after the audit of 2026-12-21 to
+match the final protocol. The Phase 5 grid parameters were fixed in
+`analysis/run_phase5_ablation.py`; the earlier commit history does not contain
+a pre-run freeze commit, so the freeze claim is limited to that script.
 
 ## Research question
 
@@ -66,13 +70,17 @@ The result determines whether Phase 5 complexity is justified for this platform.
 
 - Development cases: the five fixed start poses in EXP-03 and the static target
   grid in Phase 3.
-- Held-out cases: new start poses and the 0.5 s / 1.0 s dropout conditions in
-  Phase 5 are frozen before scoring. Any revision after seeing a holdout marks
-  it as used and allocates a new one.
+- Phase 5 grid: 2 modes x 3 dropout durations x 2 target profiles x 2 repeats
+  at one dropout start phase (step 250). It is not a held-out split with new
+  start poses; the robot starts at the origin as in Phases 3 and 4. An
+  exploratory phase sweep was run after the grid and is labeled exploratory.
 - Independence unit: one episode (one run of one scenario). Repeats are exact
-  in this deterministic setup; they are still reported as separate runs.
+  in this deterministic setup, so effective n = 1 per condition cell; repeats
+  are reported but are not independent samples.
 - All failures, timeouts, and contact episodes are counted; no failed run is
-  dropped silently.
+  dropped silently. Exit codes are in the summary CSVs for Phases 1 corner,
+  3, 4, 5 moving, and 5 static; the pivot and approach summaries are generated
+  by `analysis/run_phase1_calibration.py`, which reports exit codes to stdout.
 
 ## Status labels
 

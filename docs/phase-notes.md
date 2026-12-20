@@ -45,26 +45,26 @@ Raw gyroscope axes, wheel position sensors, and independent ground-truth yaw (Su
 
 | basicTimeStep | Steps | Yaw at stop (deg) | Yaw rate (deg/s) | Gyro z integral (deg) | Encoder rate (deg/s) |
 |---|---|---|---|---|---|
-| 8 ms | 45 | -72.6 | -201.5 | -70.9 | 215.3 |
-| 16 ms | 45 | -162.8 | -226.1 | -159.2 | 215.3 |
-| 32 ms | 45 | -85.2 | -59.1 | -78.7 | 214.9 |
-| 64 ms | 45 | -56.4 | -19.6 | -56.7 | 213.4 |
+| 8 ms | 45 | -72.6 | -201.5 | -72.5 | 220.7 |
+| 16 ms | 45 | -162.8 | -226.1 | -162.8 | 220.3 |
+| 32 ms | 45 | -85.2 | -59.1 | -85.2 | 219.7 |
+| 64 ms | 45 | -56.4 | -19.6 | -56.7 | 218.3 |
 
 The gyroscope yaw axis is z. Raw gyro values are converted with the E-puck.proto lookup table endpoint (13.315805 rad/s maps to 100000 counts).
 
-A second calibration at 16 ms with a 25-step pivot produced -86.8 deg at stop (about -87 deg after settling), which is the working 90-degree turn duration for this project.
+A second calibration at 16 ms with a 25-step pivot produced -86.8 deg at stop and -86.4 deg after settling; this is the ~90-degree turn duration. The corner controller uses 50 steps, which measures about 175-184 deg (a U-turn), because 50 steps was the shortest tested duration that cleared both hard start poses (EXP-04).
 
 ### Calibration Data: Proximity Threshold (EXP-02)
-With the robot driving straight at 5.0 rad/s from x = -0.5 m toward the +x wall at 16 ms, first wall contact occurred at step 922 (14.768 s). The raw sensor trace is `docs/data/phase1_approach_sensor_dt16_s5.csv`, the summary is `docs/data/phase1_approach_summary.csv`, and the plot is `docs/figures/phase1_threshold_calibration.png`.
+With the robot driving straight at 5.0 rad/s from x = -0.5 m toward the +x wall at 16 ms, first wall contact occurred at step 914 (14.624 s) after the robot-height drop transient was removed (robot z = 0). The raw sensor trace is `docs/data/phase1_approach_sensor_dt16_s5.csv`, the summary is `docs/data/phase1_approach_summary.csv`, and the plot is `docs/figures/phase1_threshold_calibration.png`.
 
 | Threshold | First crossing step | Lead time before first contact |
 |---|---|---|
-| 100 | 899 | 0.368 s |
-| 120 | 903 | 0.304 s |
-| 150 | 907 | 0.240 s (15 steps) |
-| 200 | 911 | 0.176 s |
+| 100 | 891 | 0.368 s |
+| 120 | 895 | 0.304 s |
+| 150 | 900 | 0.224 s (14 steps) |
+| 200 | 903 | 0.176 s |
 
-The baseline noise floor stayed below about 120 before the approach; the contact plateau was about 1460-1480. Threshold 150 gives 15 steps of warning, which is enough for the controller to commit to a turn.
+The contact plateau reached 1569.1 raw units. Threshold 150 gives 14 steps (0.224 s) of warning, which is enough for the controller to commit to the 50-step clearing turn.
 
 ### Implementation Detail: Stateful Turning as a Finite State Machine
 The first version decided the turn direction again at every simulation step, with no memory of earlier steps. The robot started to turn, and as soon as the sensor value dropped below the threshold after only a small rotation, it resumed forward motion. The result was repeated grazing along the wall, and in corners the robot could not escape.
@@ -79,14 +79,14 @@ The fix was to add explicit state (`turning`, `turn_counter`). The controller is
 The pivot direction is chosen by comparing the two sensor values: the robot turns away from the side with the higher reading.
 
 ### Corner Evaluation (EXP-03, EXP-04)
-Success rule, fixed before the runs: an episode is stuck if any wall-contact episode lasts at least 2.0 s, or the wall-contact fraction is at least 0.25, or the path length is below 0.25 m. Runs: 5 start poses x 2 repeats x 2 controllers = 20 episodes, 60 s simulation each, 16 ms timestep. A pilot sweep of the stateful turn duration on two poses (25, 40, 50, 60 steps) found 25 and 40 steps still caused contact; 50 steps was the shortest duration that cleared both poses.
+Success rule, fixed before the runs: an episode is stuck if any wall-contact episode lasts at least 2.0 s, or the wall-contact fraction is at least 0.25, or the path length is below 0.25 m. Runs: 5 start poses x 2 repeats x 2 controllers = 20 episodes, 60 s simulation each, 16 ms timestep. A pilot sweep of the stateful turn duration on two poses (25, 40, 50, 60 steps, `docs/data/phase1_turn_sweep_summary.csv`) found 25 steps stuck on S3, 40 steps stuck on S1, and 50 and 60 steps clear on both; 50 steps is the shortest tested duration that cleared both poses.
 
 | Controller | Turn duration | Stuck episodes | Mean wall-contact fraction | Mean path |
 |---|---|---|---|---|
-| stateful FSM | 50 steps | 0 / 10 | 0.000 | 5.6 m |
-| stateless reaction | decision every step | 8 / 10 | 0.161 | 1.7 m |
+| stateful FSM | 50 steps | 0 / 10 | 0.000 | 5.8 m |
+| stateless reaction | decision every step | 4 / 10 | 0.075 | 1.8 m |
 
-The stateful controller escaped all ten episodes. The stateless controller escaped the corner-start episode but failed the other four poses. Full per-episode numbers are in `docs/data/phase1_corner_summary.csv`; plots are `docs/figures/phase1_corner_results.png` and `docs/figures/phase1_corner_trajectories.png`.
+The stateful controller escaped all ten episodes. The stateless controller got stuck on S3 (bottom wall) and S4 (left wall), two repeats each, and escaped S1, S2, and S5. Full per-episode numbers are in `docs/data/phase1_corner_summary.csv`; plots are `docs/figures/phase1_corner_results.png` and `docs/figures/phase1_corner_trajectories.png`.
 
 ### Issues and Resolutions
 
@@ -96,12 +96,16 @@ The stateful controller escaped all ten episodes. The stateless controller escap
 | `NameError` for `false` | Python boolean literals are case sensitive (`True` and `False`), so `false` was read as an undefined variable | Corrected the capitalization |
 | Robot drove in reverse when no obstacle was present | Negative velocities from an earlier reverse-motion test were left in the default branch | Restored forward velocities in the default branch |
 | PositionSensor `getPosition` AttributeError | The Webots Python API uses `getValue()` for PositionSensor | Replaced with `getValue()` |
+| Phase 1 start headings wrong for S2-S5 | Runner passed degrees to the observer, which applied radians | Convert degrees to radians in the runner, set the initial pose before the first step, and rerun the 20-episode grid |
+| Corner runner stale controllerArgs match | Template had 50 steps while the runner matched 25, so per-episode tags were not written | Match controllerArgs with a regex and clean stale per-run files |
+| Pivot gyro/encoder off-by-one | Command set on row `start` takes effect on rows `start+1..end`; analysis included the wrong rows | Shift integration to `start+1..end` inclusive; rerun calibration and summary |
+| Approach drop transient | `phase1_approach.wbt` started the robot at z=0.02 m above the floor | Set z=0 and add `optimalThreadCount 1`; rerun approach |
 
 ### Result
-The robot drives forward, pivots away from a detected wall, and returns to forward motion. The pivot rate and turn duration are measured, the proximity threshold is calibrated at the final speed, and the stateful turn order cleared 10 of 10 corner-grid episodes at 16 ms.
+The robot drives forward, pivots away from a detected wall, and returns to forward motion. The pivot rate and turn duration are measured, the proximity threshold is calibrated at the final speed, and the stateful turn order cleared 10 of 10 corner-grid episodes at 16 ms; the stateless baseline was stuck in 4 of 10.
 
 ### Known Limitations and Future Work
-1. **Turning is time-based at a fixed timestep, not angle-based.** The measured yaw for a 45-step pivot depends strongly on `basicTimeStep` (162.8 deg at 16 ms, 85.2 deg at 32 ms, 56.4 deg at 64 ms), while the wheel encoder rate stays near 215 deg/s. This is a simulation contact-integration limitation and is why all experiments in this project declare `basicTimeStep = 16 ms` in the operating envelope. The timer will be replaced by gyroscope heading feedback in Phase 5.
+1. **Turning is time-based at a fixed timestep, not angle-based.** The measured yaw for a 45-step pivot depends strongly on `basicTimeStep` (162.8 deg at 16 ms, 85.2 deg at 32 ms, 56.4 deg at 64 ms), while the wheel encoder rate stays near 218 to 221 deg/s. This is a simulation contact-integration limitation and is why all experiments in this project declare `basicTimeStep = 16 ms` in the operating envelope. The fixed timer was not replaced in this study; Phase 5 used the gyroscope for a bearing-fusion question instead.
 2. **Corner behavior was tested at one timestep and one arena size** (`floorSize 2 2`, 60 s per episode). The grid uses 2 repeats per pose and reports descriptive counts, not population confidence intervals.
 3. **The threshold and turn duration were calibrated on one approach geometry** (straight-on wall at 5.0 rad/s). Different approach angles were not tested.
 4. **No gyro heading feedback yet.**
@@ -169,51 +173,61 @@ HSV, thresholds the green hue band `[45..85, 90..255, 60..255]`, applies a 3x3
 open/close morphology, finds contours, takes the largest contour (minimum area
 20 px), and computes the centroid from image moments. Horizontal bearing is
 computed with the pinhole model using the camera FOV (0.84 rad) and the frame
-width (160 px). `phase3_color_detection` logs the detection geometry; the
+width (160 px). The camera is mounted 0.03 m forward of the robot origin in
+`E-puck.proto`; the Supervisor observer computes ground-truth bearing from the
+camera position. `phase3_color_detection` logs the detection geometry; the
 Supervisor observer `phase3_observer` logs ground-truth target pose and true
 bearing, which the controller never receives.
 
 ### Data
-`analysis/run_phase3_grid.py` ran 35 target-present cases (7 ranges x 5
+`analysis/run_phase3_grid.py` ran 30 target-present cases (6 ranges x 5
 bearings) and 2 target-absent negative cases (behind, out of view). One result
 row per case is in `docs/data/phase3_grid_summary.csv`; per-case raw logs are
 `docs/data/phase3_detection_<case>.csv` and `docs/data/phase3_observer_<case>.csv`.
 Grid plot: `docs/figures/phase3_detection_grid.png`. Overlay example:
 `docs/figures/phase3_overlay_example.png`.
 
+An earlier grid included a 1.20 m range. Those targets were outside the 2 m
+x 2 m arena (x = 1.13 to 1.20 m, behind the wall), so the zero detections at
+1.20 m were confounded by wall occlusion and the case was removed. The arena
+boundary is at 1.0 m; the detector was characterized inside it to 0.90 m.
+
 ### Results
-| Range (m) | Detection rate across 5 bearings | Mean area (px) | Mean absolute bearing error (deg) |
-|---|---|---|---|
-| 0.15 | 1.00 | 3447 to 8251 | 0.23 to 3.75 |
-| 0.25 | 1.00 | 1510 to 2698 | 0.46 to 2.32 |
-| 0.35 | 1.00 | 850 to 1218 | 0.09 to 1.52 |
-| 0.50 | 1.00 | 482 to 545 | 0.32 to 1.01 |
-| 0.70 | 1.00 | 233 to 304 | 0.26 to 1.26 |
-| 0.90 | 1.00 | 135 to 176 | 0.18 to 0.94 |
-| 1.20 | 0.00 | 0 | no detection |
+| Range (m) | Detection rate across 5 bearings | Mean area (px) | Mean absolute bearing error (deg) | Clipped cells |
+|---|---|---|---|---|
+| 0.15 | 1.00 | 3447 to 8251 | not scored (all cells clipped) | 5/5 |
+| 0.25 | 1.00 | 1510 to 2698 | 0.06 to 0.96 | 2/5 |
+| 0.35 | 1.00 | 850 to 1218 | 0.15 to 0.59 | 2/5 |
+| 0.50 | 1.00 | 482 to 545 | 0.25 to 0.37 | 2/5 |
+| 0.70 | 1.00 | 233 to 303 | 0.19 to 0.35 | 2/5 |
+| 0.90 | 1.00 | 135 to 176 | 0.16 to 0.28 | 0/5 |
 
-The two target-absent cases had 0/20 detections (no false positives). Mean
-processing time was 0.57 to 1.48 ms per frame, max 3.06 ms.
+The two target-absent cases had 0/20 detections each (0/40 frames, no false
+positives). Mean processing time was 0.78 to 2.04 ms per frame, max 17.1 ms.
 
-The 1.20 m failure is expected geometrically: the sphere should project to
-about 2.4 px diameter and less than 10 px area, below the 20 px minimum
-contour area. At 0.90 m the sphere still covered 135 to 176 px.
+At 0.15 m the sphere fills or crosses the image border at every bearing
+(`clipped_frames = 20` per cell), so the centroid is biased and no bearing error
+is scored there. At 0.25 to 0.70 m the +/-20 deg cells are clipped at the
+image edge (the target projects outside the 24.05 deg half-FOV from the camera
+position) and are also excluded from the bearing-error average; detection rate
+still counts a partial blob. Unclipped cells give bearing error 0.06 to 0.96
+deg.
 
 ### Issues and Resolutions
 | Issue | Cause | Resolution |
 |---|---|---|
-| No detections at 1.20 m | Projected area falls below the minimum contour area | Report the operating range as 0.15 to 0.90 m; do not change the threshold after seeing the grid |
-| Bearing sign | Webots +y is robot left, image right is +x | Bearing is computed as atan2(cx - width/2, f_px) and compared with Supervisor ground truth defined as right-positive |
+| 1.20 m case had zero detections | Target placed outside the 2 m x 2 m arena, behind the wall | Remove 1.20 m from the grid; report the tested range 0.15 to 0.90 m inside the arena |
+| 0.15 m and +/-20 deg cells clipped | Projected sphere crosses the image border at close range | Count `clipped_frames`, exclude clipped frames from bearing-error average, and report the clipping explicitly |
+| Bearing sign and offset | Webots +y is robot left, image right is +x; camera is 0.03 m forward of origin | Bearing = atan2(cx - width/2, f_px); observer computes ground truth from camera position |
+| Phase 3 processing max | Max over all cells is 17.1 ms, not 3.06 ms | Report the measured range 0.78 to 2.04 ms mean, 17.1 ms max |
 
 ### Known Limitations
 1. Only one target color, one lighting setup, and two negative cases were
    tested. Other backgrounds or distractors were not tested.
-2. Centroid error includes the perspective effect of the sphere silhouette;
-   the mean absolute bearing error at close range (up to 3.75 deg at 0.15 m)
-   is consistent with a finite-size sphere rather than a point.
+2. The operating range inside the arena was tested up to 0.90 m only; the
+   detector was not characterized beyond that.
 3. The HSV thresholds were chosen from the rendered frame before the grid and
    were not retuned after seeing the grid results.
-
 
 ## Phase 4: Visual Servoing Control
 
@@ -223,52 +237,59 @@ then PD and PID, and measure step-response metrics from independent ground
 truth.
 
 ### Approach
-`controllers/phase4_visual_servoing.py` detects the green target with the
+`controllers/phase4_visual_servoing/phase4_visual_servoing.py` detects the green target with the
 Phase 3 detector, converts the centroid to a bearing error (right-positive),
-and computes `u = Kp*e + Kd*de/dt + Ki*integral(e)`. The command is saturated
-at +/-5.0 rad/s and applied as `left = u`, `right = -u` (pivot). The controller
+and computes `u = Kp*e + Kd*de/dt + Ki*integral(e)`. The command is limited
+to +/-5.0 rad/s and applied as `left = u`, `right = -u` (pivot). The controller
 only sees camera detections; a Supervisor observer logs true robot-relative
-bearing and range. A 3-step startup delay lets the sensors settle.
+bearing from the camera position and range. A 3-step startup delay lets the
+sensors settle. In all nine runs the command stayed below the +/-5.0 rad/s
+limit (saturation fraction 0.0).
 
 ### Step-response grid (EXP-07)
-Target fixed at (0.5, -0.15) m, initial true bearing 0.2915 rad (16.7 deg) to
+Target fixed at (0.5, -0.15) m, initial true bearing 0.3089 rad (17.7 deg) to
 the right; 4.0 s per run; 16 ms timestep; one isolated world per configuration.
 Metrics: rise time = first time |e| <= 10% of |e0|; settling time = last time
-|e| > 2% of |e0|; overshoot relative to e0; steady-state = mean |e| over the
-last 0.8 s. Full table: `docs/data/phase4_grid_summary.csv`. Figures:
+|e| > 2% of |e0| (4.0 s means not settled within the run); overshoot relative
+to e0; steady-state = mean |e| over the last 0.8 s. Full table:
+`docs/data/phase4_grid_summary.csv`. Figures:
 `docs/figures/phase4_step_response.png`, `docs/figures/phase4_control_summary.png`.
 
 | Configuration | Rise (s) | Settling (s) | Overshoot (%) | Steady-state (deg) |
 |---|---|---|---|---|
-| P Kp=1 | 3.296 | not settled (>4.0) | 0 | 1.387 |
-| P Kp=2 | 1.664 | 3.424 | 0 | 0.322 |
-| P Kp=4 | 0.848 | 1.728 | 0 | 0.248 |
-| P Kp=8 | 0.448 | 0.864 | 0 | 0.248 |
-| PD Kp=4 Kd=0.1 | 0.912 | 1.856 | 0 | 0.248 |
-| PD Kp=4 Kd=0.2 | 0.976 | 2.000 | 0 | 0.249 |
-| PID Kp=4 Kd=0.2 Ki=1 | 0.768 | not settled (>4.0) | 6.10 | 0.676 |
-| PID Kp=4 Kd=0.2 Ki=3 | 0.608 | 3.424 | 15.13 | 0.236 |
+| P Kp=1 | 3.296 | not settled (>4.0) | 0 | 1.472 |
+| P Kp=2 | 1.664 | 3.440 | 0 | 0.342 |
+| P Kp=4 | 0.848 | 1.728 | 0 | 0.263 |
+| P Kp=8 | 0.448 | 0.880 | 0 | 0.263 |
+| PD Kp=4 Kd=0.1 | 0.912 | 1.856 | 0 | 0.263 |
+| PD Kp=4 Kd=0.2 | 0.976 | 2.000 | 0 | 0.265 |
+| PD Kp=4 Kd=0.4 | 1.104 | 2.288 | 0 | 0.267 |
+| PID Kp=4 Kd=0.2 Ki=1 | 0.768 | not settled (>4.0) | 6.10 | 0.717 |
+| PID Kp=4 Kd=0.2 Ki=3 | 0.608 | 3.424 | 15.14 | 0.250 |
 
 Observations:
-1. Higher Kp reduces settling time without overshoot in this saturated pivot
-   loop; P Kp=8 was fastest in the grid.
-2. Adding derivative gain with positive Kd slowed the response instead of
-   damping it, because the discrete derivative over 16 ms amplifies the
-   small centroid quantization noise and partly cancels the proportional term
-   during the initial ramp. This was not expected from the hypothesis.
-3. Integral action reduced the small steady-state offset but introduced
-   overshoot and slower final settling; Kp=4 alone already reaches about
-   0.25 deg mean error, so the integral term is not justified for this loop.
-4. The residual ~0.25 deg steady-state error at Kp=4/8 is consistent with the
-   detector's centroid/bearing quantization (0.2 to 1 deg per frame) rather
-   than a proportional-loop limit.
+1. Higher Kp reduces settling time without overshoot in the tested range;
+   P Kp=8 was fastest in the grid.
+2. Adding positive derivative gain slowed the response instead of damping it
+   (rise 0.848 to 1.104 s; settling 1.728 to 2.288 s). With no overshoot to
+   damp, the derivative term acts as braking during the ramp. The earlier
+   explanation that this is centroid quantization noise was not measured.
+3. Integral action: Ki=1 made steady-state error worse (0.717 deg vs 0.263 deg
+   for P Kp=4) with 6.1% overshoot; Ki=3 improved it slightly to 0.250 deg but
+   added 15.14% overshoot and slowed final settling. The integral term is not
+   justified for this loop.
+4. The residual ~0.26 deg steady-state error at Kp=4/8 is consistent with the
+   detector bearing residual (0.28 to 0.30 deg static control in Phase 5).
 
 ### Moving-target test (EXP-08)
 `worlds/phase4_moving.wbt` moves the target as y = 0.15 sin(2*pi*0.25*t) with
-x = 0.5 m; the P Kp=4 controller tracked for 8.0 s (500 steps, 16 ms) with
-100% detection rate. Bearing RMSE against Supervisor ground truth was 5.55 deg
-(mean 4.94 deg, max 8.60 deg). The tracking lag is consistent with a 0.25 Hz
-target and a proportional loop without velocity feedforward. Data:
+x = 0.5 m; the target starts at y=0 and the observer updates it each step. The
+P Kp=4 controller tracked for 8.0 s (500 steps, 16 ms) with 100% detection
+rate. Against Supervisor ground truth, the true bearing error was 5.90 deg RMSE
+(mean 5.25 deg, max 9.14 deg); the camera measurement residual was 0.42 deg
+RMSE. The tracking lag is consistent with a 0.25 Hz target and a proportional
+loop without velocity feedforward. Data:
+`docs/data/phase4_moving_summary.csv`,
 `docs/data/phase4_moving_observer_p_kp4.csv`,
 `docs/data/phase4_controller_moving_p_kp4.csv`;
 figure: `docs/figures/phase4_moving_target.png`.
@@ -278,14 +299,15 @@ figure: `docs/figures/phase4_moving_target.png`.
 |---|---|---|
 | Grid runs showed no motion while the pilot worked | Observer true bearing was absolute world bearing, not robot-relative, so metrics did not reflect sensor feedback | Compute the angle from the robot heading to the target and wrap to [-pi, pi] |
 | Duplicate last column in the controller CSV | Leftover debug column with the same value as `detected` | Removed the duplicate column and reran the grid |
+| Observer bearing offset | Observer measured from robot origin, camera is 0.03 m forward | Compute ground truth from the camera position and rerun |
+| Moving-target step 0 mismatch | World initialized the target at y=-0.15, observer teleported it to y=0 on step 0 | Start the target at y=0 and rerun |
 
 ### Known Limitations
 1. The controller controls bearing only. It does not drive forward to hold a
    target range, so range stays open-loop.
-2. Derivative and integral gains were tested on one step and one moving-target
-   condition, not tuned across multiple step sizes.
+2. Derivative and integral gains were tested on one step condition, not tuned
+   across multiple step sizes.
 3. The moving-target test used one frequency and amplitude.
-
 
 ## Phase 5: Sensor Fusion and Camera-Dropout Ablation
 
@@ -295,27 +317,33 @@ bearing prediction reduce target-tracking error compared with holding the last
 camera bearing?
 
 ### Approach
-`controllers/phase5_sensor_fusion.py` runs a P Kp=4 pivot loop on the bearing
+`controllers/phase5_sensor_fusion/phase5_sensor_fusion.py` runs a P Kp=4 pivot loop on the bearing
 estimate. The camera detection is discarded during a scheduled dropout window
-(step 250 onward for 0.2, 0.5, or 1.0 s; this simulates a dropped camera
-stream, not an occluded target). Two strategies are compared on identical
-starts, target motion, and dropout schedule:
+(step 250 onward for 13, 31, or 63 steps = 0.208, 0.496, or 1.008 s; this
+simulates a dropped camera stream, not an occluded target). Two strategies are
+compared on identical starts, target motion, and dropout schedule:
 - `hold`: the last measured camera bearing is held constant during dropout.
 - `kf`: a 1-D Kalman filter predicts `estimate = estimate + omega_gyro*dt`
-  (right-positive bearing; CCW yaw moves the target image right) and updates
-  with the camera bearing when a frame is available.
+  (right-positive bearing; CCW yaw moves the target image right) and applies
+  the Kalman update only when a camera frame is accepted. During the dropout
+  the filter therefore runs prediction only; the R/Q values only affect the
+  pre-dropout estimate and the first post-dropout update.
 
-Noise parameters were estimated before the dropout runs from earlier data:
-R = (8e-5 rad)^2 from the static settled camera residual; Q = (1.8e-4 rad per
-step)^2 from the gyro/ground-truth pivot residual (EXP-01). The controller
-never receives Supervisor ground truth.
+R and Q are fixed tuning constants: R = 2.47e-5 (~(0.285 deg)^2) and
+Q = 1.96e-6 (~(0.08 deg/step)^2), chosen from an earlier residual scale and
+not re-estimated after the off-by-one calibration fix. During a dropout the
+filter runs prediction only, so R/Q do not affect the dropout estimate; they
+affect the pre-dropout estimate and the first post-dropout update. The
+controller never receives Supervisor ground truth.
 
 ### Frozen protocol (EXP-09)
-24 runs = 2 modes x 3 dropout durations (0.2, 0.5, 1.0 s) x 2 moving-target
-profiles (y = 0.15 sin(2*pi*f*t), f = 0.25 and 0.50 Hz) x 2 repeats; 600 steps
-(9.6 s) each at 16 ms; dropout starts at step 250 (4.0 s). Repeats are exact.
-Metrics: bearing RMSE during the dropout window, max absolute error, whole-run
-RMSE, and reacquisition time after the stream returns.
+24 runs = 2 modes x 3 dropout durations (0.208, 0.496, 1.008 s) x 2
+moving-target profiles (y = 0.15 sin(2*pi*f*t), f = 0.25 and 0.50 Hz) x 2
+repeats; 600 steps (9.6 s) each at 16 ms; dropout starts at step 250 (4.016 s).
+Repeats are exact (effective n = 1 per cell; the two repeats are identical by
+determinism and are not independent samples). Metrics: bearing RMSE during the
+dropout window, max absolute error, whole-run RMSE, and reacquisition time
+after the stream returns.
 
 ### Result (EXP-09): gyro-aided prediction did NOT reduce error
 `docs/data/phase5_ablation_summary.csv`, `docs/figures/phase5_dropout_ablation.png`,
@@ -323,48 +351,73 @@ RMSE, and reacquisition time after the stream returns.
 
 | Profile | Dropout | Hold RMSE (deg) | KF RMSE (deg) | Hold max (deg) | KF max (deg) |
 |---|---|---|---|---|---|
-| 0.25 Hz | 0.2 s | 0.430 | 3.146 | 0.777 | 5.228 |
-| 0.25 Hz | 0.5 s | 0.918 | 7.128 | 1.257 | 11.631 |
-| 0.25 Hz | 1.0 s | 1.628 | 11.784 | 4.785 | 16.424 |
-| 0.50 Hz | 0.2 s | 3.385 | 6.605 | 5.224 | 10.451 |
-| 0.50 Hz | 0.5 s | 4.971 | 12.138 | 6.368 | 16.811 |
-| 0.50 Hz | 1.0 s | 9.418 | 11.947 | 25.246 | 16.811 |
+| 0.25 Hz | 0.208 s | 0.844 | 4.790 | 1.298 | 7.087 |
+| 0.25 Hz | 0.496 s | 1.395 | 8.889 | 1.802 | 13.733 |
+| 0.25 Hz | 1.008 s | 1.744 | 13.753 | 4.622 | 18.710 |
+| 0.50 Hz | 0.208 s | 4.097 | 9.738 | 6.091 | 13.972 |
+| 0.50 Hz | 0.496 s | 5.782 | 15.491 | 7.288 | 20.541 |
+| 0.50 Hz | 1.008 s | 9.904 | 15.203 | 26.281 | 20.541 |
 
-The gyro-aided filter increased bearing RMSE in every condition (about 1.3x
-to 7.3x). Whole-run RMSE was also worse for the filter (e.g. 0.62 vs 3.84 deg
-for 1.0 s at 0.25 Hz). Both strategies reacquired the measurement on the first
-frame after dropout (0.0 s).
+The gyro-aided filter increased bearing RMSE in all six condition cells (1.5x
+to 7.9x). Whole-run RMSE was also worse for the filter (e.g. 0.42 vs 1.39 deg
+for 0.208 s at 0.25 Hz). Both strategies update to the measurement on the first
+frame after dropout; reacquisition time was 0.0 s by construction.
 
-A separated exploratory check with a static target (`px5` static sweep, see
+A separated exploratory static-target control (`analysis/run_phase5_static_control.py`,
 `docs/data/phase5_ablation_static_summary.csv`, `docs/figures/phase5_static_control.png`)
-gave 0.285 deg RMSE for both strategies at all three durations: with the target
-static and the loop already settled, the gyro angular rate is ~0, so prediction
-adds nothing.
+gave 0.303 deg RMSE for hold and 0.304 deg for KF at all three durations.
 
-### Why the hypothesis failed
-1. The prediction only models rotation of the robot, not the target's own
+### Exploratory phase sweep (post hoc, not frozen)
+The frozen grid drops the camera at step 250 (4.016 s), a zero crossing of both
+target sinusoids, so every cell shares one target phase. `analysis/run_phase5_phase_sweep.py`
+repeats the 0.496 s dropout at four phase offsets (0, pi/2, pi, 3pi/2), one run
+per cell (`docs/data/phase5_phase_sweep_summary.csv`,
+`docs/figures/phase5_phase_sweep.png`).
+
+| Profile | Phase | Hold RMSE (deg) | KF RMSE (deg) |
+|---|---|---|---|
+| 0.25 Hz | 0 | 1.395 | 8.889 |
+| 0.25 Hz | pi/2 | 5.988 | 2.653 |
+| 0.25 Hz | pi | 1.995 | 9.463 |
+| 0.25 Hz | 3pi/2 | 5.472 | 2.204 |
+| 0.50 Hz | 0 | 5.782 | 15.491 |
+| 0.50 Hz | pi/2 | 17.236 | 8.788 |
+| 0.50 Hz | pi | 6.362 | 16.089 |
+| 0.50 Hz | 3pi/2 | 16.792 | 8.356 |
+
+The filter was worse at phases 0 and pi (target moving at peak speed in the
+direction the hold baseline was already turning) and better at phases pi/2 and
+3pi/2. The direction of the effect depends on target phase, so the frozen
+"filter worse in all cells" result is specific to the tested phase and does not
+generalize.
+
+### Why the hypothesis failed at the frozen phase
+1. The prediction models only rotation of the robot, not the target's own
    angular motion. During the dropout the target keeps moving along the
    sinusoid while the controller acts on the estimated bearing.
-2. The predictor is inside a closed loop. When the estimate moves toward zero
-   from the gyro term, the controller reduces its turn command, the robot stops
+2. The predictor is inside a closed loop. When the gyro term moves the estimate
+   toward zero, the controller reduces its turn command, the robot stops
    following the moving target, and the true error grows (visible in
-   `phase5_dropout_trace.png`).
-3. With Q and R estimated from a noise-free deterministic simulation, the
-   filter's correction step is weak relative to the prediction. In this
-   setup the camera-only hold was the stronger baseline.
+   `docs/figures/phase5_dropout_trace.png`).
+3. With the frozen phase, the hold baseline keeps turning in the same direction
+   as the target's peak velocity; the KF cancels that turn. The phase sweep
+   shows this is phase-dependent, not a general property of the filter.
 
 ### Issues and Resolutions
 | Issue | Cause | Resolution |
 |---|---|---|
-| Initial grid showed no difference for a static target | With a settled static target, yaw rate is zero, so pure gyro prediction adds zero | Report as an exploratory control and keep it separate from the frozen moving-target grid |
-| Sign of gyro prediction | Bearing is right-positive while gyro z is CCW-positive; adding the wrong sign caused a 97 deg error | Verified the sign with the tracked trace and kept `estimate + omega*dt`; the sign flip experiment is recorded as a failed check |
+| R/Q provenance mismatch | Initial R/Q values did not match the measured static residual or gyro residual | Recompute from calibration data (R=2.47e-5, Q=1.96e-6) and rerun the grid |
+| Static-target control had no runner | The 12 static runs were produced ad hoc | Add `analysis/run_phase5_static_control.py` and rerun |
+| Frozen grid at one target phase | Dropout start fixed at step 250, a zero crossing | Report as a limitation and add an exploratory 4-phase sweep; do not claim phase-robustness |
+| Gyro prediction sign | Bearing is right-positive while gyro z is CCW-positive; a wrong sign was tried during development | Verified the sign with the tracked trace and kept `estimate + omega*dt`; the failed sign check was not committed as raw data |
 
 ### Known Limitations
-1. The result is for a moving target with sinusoidal bearing; a static target
-   during a commanded slew (robot actually rotating at dropout start) was not
-   in the frozen grid.
+1. The frozen result is for one dropout start phase (4.016 s) with a sinusoidal
+   target. The exploratory phase sweep (8 cells) shows the sign of the effect
+   depends on phase.
 2. The camera dropout is a software discard of frames; physical occlusion was
    not simulated.
-3. Only 2 repeats (bit-identical) and 2 motion profiles were tested; the
-   numbers are descriptive for this fixed grid, not population estimates.
-
+3. Repeats are bit-identical, so effective n = 1 per cell; the numbers are
+   descriptive for this fixed grid, not population estimates.
+4. The 1-D filter uses only the gyro yaw rate; a target-velocity state or a
+   visual-inertial estimator was not tested.

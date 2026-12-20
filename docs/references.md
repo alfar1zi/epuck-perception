@@ -1,7 +1,7 @@
 # References
 
 Verified primary sources and official documentation used across the project.
-Each entry lists the exact title, the verification route, and a URL.
+Each entry lists the exact title, venue where applicable, and a URL.
 
 ## Platform and differential-drive kinematics
 
