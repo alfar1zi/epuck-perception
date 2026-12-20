@@ -35,9 +35,3 @@ Each entry lists the exact title, the verification route, and a URL.
 16. Cyberbotics. Webots R2025a Reference Manual, Robot. https://raw.githubusercontent.com/cyberbotics/webots/R2025a/docs/reference/robot.md
 17. Cyberbotics. Webots R2025a Reference Manual, Supervisor. https://raw.githubusercontent.com/cyberbotics/webots/R2025a/docs/reference/supervisor.md
 18. Cyberbotics. Webots R2025a Reference Manual, WorldInfo. https://raw.githubusercontent.com/cyberbotics/webots/R2025a/docs/reference/worldinfo.md
-
-## AI-assistance disclosure examples consulted
-
-- go-git AI Contribution Policy: https://raw.githubusercontent.com/go-git/go-git/main/AI_POLICY.md
-- Kiali AI Policy: https://raw.githubusercontent.com/kiali/kiali/master/AI_POLICY.md
-- Kubewarden AI Contribution Policy: https://raw.githubusercontent.com/kubewarden/community/main/AI_POLICY.md
