@@ -79,7 +79,7 @@ The fix was to add explicit state (`turning`, `turn_counter`). The controller is
 The pivot direction is chosen by comparing the two sensor values: the robot turns away from the side with the higher reading.
 
 ### Corner Evaluation (EXP-03, EXP-04)
-Success rule, fixed before the runs: an episode is stuck if any wall-contact episode lasts at least 2.0 s, or the wall-contact fraction is at least 0.25, or the path length is below 0.25 m. Runs: 5 start poses x 2 repeats x 2 controllers = 20 episodes, 60 s simulation each, 16 ms timestep. A pilot sweep of the stateful turn duration on two poses (25, 40, 50, 60 steps, `docs/data/phase1_turn_sweep_summary.csv`) found 25 steps stuck on S3, 40 steps stuck on S1, and 50 and 60 steps clear on both; 50 steps is the shortest tested duration that cleared both poses.
+Success rule: an episode is stuck if any wall-contact episode lasts at least 2.0 s, or the wall-contact fraction is at least 0.25, or the path length is below 0.25 m. Runs: 5 start poses x 2 repeats x 2 controllers = 20 episodes, 60 s simulation each, 16 ms timestep. A pilot sweep of the stateful turn duration on two poses (25, 40, 50, 60 steps, `docs/data/phase1_turn_sweep_summary.csv`) found 25 steps stuck on S3, 40 steps stuck on S1, and 50 and 60 steps clear on both; 50 steps is the shortest tested duration that cleared both poses.
 
 | Controller | Turn duration | Stuck episodes | Mean wall-contact fraction | Mean path |
 |---|---|---|---|---|
@@ -336,7 +336,7 @@ filter runs prediction only, so R/Q do not affect the dropout estimate; they
 affect the pre-dropout estimate and the first post-dropout update. The
 controller never receives Supervisor ground truth.
 
-### Frozen protocol (EXP-09)
+### Primary protocol (EXP-09)
 24 runs = 2 modes x 3 dropout durations (0.208, 0.496, 1.008 s) x 2
 moving-target profiles (y = 0.15 sin(2*pi*f*t), f = 0.25 and 0.50 Hz) x 2
 repeats; 600 steps (9.6 s) each at 16 ms; dropout starts at step 250 (4.016 s).
@@ -360,15 +360,22 @@ after the stream returns.
 
 The gyro-aided filter increased bearing RMSE in all six condition cells (1.5x
 to 7.9x). Whole-run RMSE was also worse for the filter (e.g. 0.42 vs 1.39 deg
-for 0.208 s at 0.25 Hz). Both strategies update to the measurement on the first
-frame after dropout; reacquisition time was 0.0 s by construction.
+for 0.208 s at 0.25 Hz). Reacquisition to within 2 deg after dropout was 0.0 s
+for hold and 0.016 to 0.096 s for KF.
+
+A matched-start control (`analysis/run_phase5_matched.py`,
+`docs/data/phase5_matched_summary.csv`, 24 runs) sets the pre-dropout estimate
+to the last camera measurement for both modes, then propagates the gyro during
+dropout. KF gave 3.53 to 12.98 deg versus hold 0.84 to 9.90 deg, still worse
+in all six cells (0.25 Hz / 0.496 s: 7.649 vs 1.395 deg). Pre-dropout RMSE was
+identical between modes, so pre-dropout filter lag is not the cause.
 
 A separated exploratory static-target control (`analysis/run_phase5_static_control.py`,
 `docs/data/phase5_ablation_static_summary.csv`, `docs/figures/phase5_static_control.png`)
 gave 0.303 deg RMSE for hold and 0.304 deg for KF at all three durations.
 
-### Exploratory phase sweep (post hoc, not frozen)
-The frozen grid drops the camera at step 250 (4.016 s), a zero crossing of both
+### Exploratory phase sweep (post hoc, exploratory)
+The primary grid drops the camera at step 250 (4.016 s), a zero crossing of both
 target sinusoids, so every cell shares one target phase. `analysis/run_phase5_phase_sweep.py`
 repeats the 0.496 s dropout at four phase offsets (0, pi/2, pi, 3pi/2), one run
 per cell (`docs/data/phase5_phase_sweep_summary.csv`,
@@ -387,11 +394,11 @@ per cell (`docs/data/phase5_phase_sweep_summary.csv`,
 
 The filter was worse at phases 0 and pi (target moving at peak speed in the
 direction the hold baseline was already turning) and better at phases pi/2 and
-3pi/2. The direction of the effect depends on target phase, so the frozen
+3pi/2. The direction of the effect depends on target phase, so the primary
 "filter worse in all cells" result is specific to the tested phase and does not
 generalize.
 
-### Why the hypothesis failed at the frozen phase
+### Why the hypothesis failed at the tested phase
 1. The prediction models only rotation of the robot, not the target's own
    angular motion. During the dropout the target keeps moving along the
    sinusoid while the controller acts on the estimated bearing.
@@ -399,20 +406,20 @@ generalize.
    toward zero, the controller reduces its turn command, the robot stops
    following the moving target, and the true error grows (visible in
    `docs/figures/phase5_dropout_trace.png`).
-3. With the frozen phase, the hold baseline keeps turning in the same direction
+3. At this phase, the hold baseline keeps turning in the same direction
    as the target's peak velocity; the KF cancels that turn. The phase sweep
    shows this is phase-dependent, not a general property of the filter.
 
 ### Issues and Resolutions
 | Issue | Cause | Resolution |
 |---|---|---|
-| R/Q provenance mismatch | Initial R/Q values did not match the measured static residual or gyro residual | Recompute from calibration data (R=2.47e-5, Q=1.96e-6) and rerun the grid |
+| R/Q provenance mismatch | Initial R/Q values did not match the measured static residual or gyro residual | Set R=2.47e-5, Q=1.96e-6 from the residual scale and rerun the grid; they remain fixed tuning constants |
 | Static-target control had no runner | The 12 static runs were produced ad hoc | Add `analysis/run_phase5_static_control.py` and rerun |
 | Frozen grid at one target phase | Dropout start fixed at step 250, a zero crossing | Report as a limitation and add an exploratory 4-phase sweep; do not claim phase-robustness |
 | Gyro prediction sign | Bearing is right-positive while gyro z is CCW-positive; a wrong sign was tried during development | Verified the sign with the tracked trace and kept `estimate + omega*dt`; the failed sign check was not committed as raw data |
 
 ### Known Limitations
-1. The frozen result is for one dropout start phase (4.016 s) with a sinusoidal
+1. The primary result is for one dropout start phase (4.016 s) with a sinusoidal
    target. The exploratory phase sweep (8 cells) shows the sign of the effect
    depends on phase.
 2. The camera dropout is a software discard of frames; physical occlusion was

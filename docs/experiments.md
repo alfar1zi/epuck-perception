@@ -1,6 +1,6 @@
 # Experiment Cards
 
-Each card records the question, hypothesis, setup, procedure, result, and conclusion for one experiment. Hypotheses are written before the run.
+Each card records the question, hypothesis, setup, procedure, result, and conclusion for one experiment. Hypotheses are recorded per card; the commit history does not prove every hypothesis was written before its run.
 
 ## EXP-01: Pivot yaw response and timestep sensitivity
 
@@ -29,7 +29,7 @@ Next: Use 150 in the corner-grid evaluation.
 Date / commit: 2026-12-20.
 Question: Does a stateful fixed-duration turn improve corner escape compared with a stateless reactive controller at the calibrated threshold?
 Hypothesis: The stateless controller will graze the wall and fail to escape corners; the stateful controller will complete more episodes without getting stuck.
-Setup: 5 start poses x 2 repeats x 2 controllers = 20 episodes, `worlds/phase1_corner.wbt` template, 16 ms timestep, 60 s simulation each, randomSeed 1, one thread. Stateful: pivot for 50 steps (~175-184 deg); stateless: decide every step. Success rule (fixed before run): stuck if any wall contact episode lasts >= 2.0 s, or wall-contact fraction >= 0.25, or path length < 0.25 m. Start poses: S1 corner (-0.85,-0.85,0 deg), S2 corner 45 deg, S3 bottom wall -90 deg, S4 left wall 180 deg, S5 diagonal 225 deg; the runner converts degrees to radians before setting the pose.
+Setup: 5 start poses x 2 repeats x 2 controllers = 20 episodes, `worlds/phase1_corner.wbt` template, 16 ms timestep, 60 s simulation each, randomSeed 1, one thread. Stateful: pivot for 50 steps (~175-184 deg); stateless: decide every step. Success rule: stuck if any wall contact episode lasts >= 2.0 s, or wall-contact fraction >= 0.25, or path length < 0.25 m. Start poses: S1 corner (-0.85,-0.85,0 deg), S2 corner 45 deg, S3 bottom wall -90 deg, S4 left wall 180 deg, S5 diagonal 225 deg; the runner converts degrees to radians before setting the pose.
 Procedure: `python3 analysis/run_phase1_grid.py`; one isolated world per episode; contact points from the supervisor observer; all 20 runs counted.
 Result: `docs/data/phase1_corner_summary.csv`. Stateful (50-step turn): 0/10 stuck, mean contact fraction 0.000, mean path 5.8 m. Stateless: 4/10 stuck (S3 and S4, two repeats each), mean contact fraction 0.075, mean path 1.8 m. Exact repeats are identical.
 Conclusion: The stateful fixed-duration turn prevents the wall grazing seen in the stateless controller on the bottom-wall and left-wall poses. The turn-duration sweep (`docs/data/phase1_turn_sweep_summary.csv`) found 25 steps stuck on S3, 40 steps stuck on S1, and 50 and 60 steps clear on both; 50 steps is the shortest tested duration that cleared both poses.
@@ -94,25 +94,37 @@ Conclusion: The loop tracks the moving target without losing it; the error is la
 Next: Phase 5 adds gyro prediction during camera dropout.
 
 
-## EXP-09: Phase 5 camera-dropout ablation (frozen grid)
+## EXP-09: Phase 5 camera-dropout ablation (primary grid)
 
 Date / commit: 2026-12-20.
 Question: During 0.2/0.5/1.0 s camera dropouts while tracking a moving target, does gyro-aided bearing prediction reduce error compared with holding the last camera bearing?
 Hypothesis (before run): Gyro prediction will reduce bearing RMSE during dropout because it accounts for the robot's own turning; the effect should grow with dropout duration.
 Setup: 2 modes (hold, kf) x 3 durations (0.208, 0.496, 1.008 s) x 2 profiles (0.15 m amplitude at 0.25 and 0.50 Hz) x 2 repeats = 24 runs; dropout starts at step 250 (4.016 s) of 600; 16 ms; P Kp=4 on the estimate; R=2.47e-5, Q=1.96e-6 fixed tuning constants (not re-estimated after the calibration fix); one isolated world per run. Repeats are bit-identical (effective n=1 per cell).
 Procedure: `python3 analysis/run_phase5_ablation.py`; compute RMSE/max error against Supervisor true bearing from the camera position during the dropout window; all 24 runs counted. Static control: `python3 analysis/run_phase5_static_control.py`. Exploratory phase sweep: `python3 analysis/run_phase5_phase_sweep.py`.
-Result: `docs/data/phase5_ablation_summary.csv`, `docs/figures/phase5_dropout_ablation.png`, `docs/figures/phase5_dropout_trace.png`. Hold RMSE: 0.84-9.90 deg; KF RMSE: 4.79-15.49 deg. The filter was worse in all 6 condition cells (1.5x to 7.9x). Reacquisition was 0.0 s for both by construction. Exploratory static-target control: hold 0.303 deg, KF 0.304 deg at all durations (`docs/data/phase5_ablation_static_summary.csv`). Exploratory phase sweep at 0.496 s: the filter was worse at phases 0 and pi and better at pi/2 and 3pi/2 (`docs/data/phase5_phase_sweep_summary.csv`, `docs/figures/phase5_phase_sweep.png`).
-Conclusion: Hypothesis rejected for the frozen phase and operating envelope. Gyro prediction models robot yaw but not target motion; at the frozen zero-crossing phase it cancels the turn that the hold baseline keeps. The phase sweep shows the direction of the effect depends on target phase, so the frozen result is phase-specific. A model that includes target angular velocity is required before gyro fusion is justified.
-Next: A target-velocity state or a visual-inertial estimator, and a multi-phase frozen protocol, before claiming a general fusion result.
+Result: `docs/data/phase5_ablation_summary.csv`, `docs/figures/phase5_dropout_ablation.png`, `docs/figures/phase5_dropout_trace.png`. Hold RMSE: 0.84-9.90 deg; KF RMSE: 4.79-15.49 deg. The filter was worse in all 6 condition cells (1.5x to 7.9x). Reacquisition to within 2 deg was 0.0 s for hold and 0.016-0.096 s for KF. Exploratory static-target control: hold 0.303 deg, KF 0.304 deg at all durations (`docs/data/phase5_ablation_static_summary.csv`). Exploratory phase sweep at 0.496 s: the filter was worse at phases 0 and pi and better at pi/2 and 3pi/2 (`docs/data/phase5_phase_sweep_summary.csv`, `docs/figures/phase5_phase_sweep.png`).
+Conclusion: Hypothesis rejected for the scheduled phase and operating envelope. Gyro prediction models robot yaw but not target motion; at the zero-crossing phase it cancels the turn that the hold baseline keeps. The matched-start control (EXP-11) rules out pre-dropout filter lag, and the phase sweep shows the direction of the effect depends on target phase, so the phase-0 result is phase-specific. A model that includes target angular velocity is required before gyro fusion is justified.
+Next: A target-velocity state or a visual-inertial estimator, and a multi-phase primary protocol, before claiming a general fusion result.
 
 
 ## EXP-10: Phase 5 dropout-phase sweep (exploratory)
 
 Date / commit: 2026-12-21, after the main grid.
 Question: Does the Phase 5 hold-vs-KF comparison depend on the target phase at dropout?
-Hypothesis: Because the frozen grid drops at a zero crossing, the direction of the effect may depend on phase.
+Hypothesis: Because the primary grid drops at a zero crossing, the direction of the effect may depend on phase.
 Setup: 4 target phases (0, pi/2, pi, 3pi/2) x 2 profiles (0.25 and 0.50 Hz, 0.15 m amplitude) x 2 modes (hold, kf); 0.496 s dropout (31 steps) starting at step 250; 600 steps; 16 ms; one run per cell.
 Procedure: `python3 analysis/run_phase5_phase_sweep.py`; observer adds the phase offset to y(t); compare dropout bearing RMSE.
 Result: `docs/data/phase5_phase_sweep_summary.csv`, `docs/figures/phase5_phase_sweep.png`. At 0.25 Hz hold/KF was 1.395/8.889 deg at phase 0, 5.988/2.653 at pi/2, 1.995/9.463 at pi, 5.472/2.204 at 3pi/2. At 0.50 Hz hold/KF was 5.782/15.491 at phase 0 and 17.236/8.788 at pi/2.
-Conclusion: KF was worse at phases 0 and pi and better at pi/2 and 3pi/2 for both frequencies. The frozen phase-0 result is phase-specific and does not generalize across dropout phase. This sweep is post hoc and exploratory.
+Conclusion: KF was worse at phases 0 and pi and better at pi/2 and 3pi/2 for both frequencies. The phase-0 result is phase-specific and does not generalize across dropout phase. This sweep is post hoc and exploratory.
 Next: Freeze a multi-phase grid and add a target-velocity state or an open-loop fixed-command control.
+
+
+## EXP-11: Phase 5 matched-start dropout control
+
+Date / commit: 2026-12-21, after the primary grid.
+Question: Is the KF failure in EXP-09 caused by pre-dropout filter lag rather than the gyro prediction during dropout?
+Hypothesis: If the continuous filter's pre-dropout estimate lags the measurement, setting both modes' pre-dropout estimate to the last camera measurement should reduce the KF error; if the gyro prediction itself is wrong, KF will still be worse than hold.
+Setup: `controllers/phase5_sensor_fusion` mode `kf_matched` (pre-dropout estimate equals the camera measurement; during dropout propagate `estimate + omega*dt`). 2 modes (hold, kf_matched) x 3 durations x 2 profiles x 2 repeats = 24 runs; same world, 600 steps, 16 ms, dropout start step 250.
+Procedure: `python3 analysis/run_phase5_matched.py`; compare dropout bearing RMSE against Supervisor truth.
+Result: `docs/data/phase5_matched_summary.csv`. Hold 0.84 to 9.90 deg; KF matched 3.53 to 12.98 deg; KF worse in all six cells (e.g. 0.25 Hz / 0.496 s: hold 1.395, KF 7.649). Pre-dropout RMSE is identical between modes (0.2802 and 0.7258 deg for the two profiles).
+Conclusion: Pre-dropout filter lag is not the cause; the gyro propagation itself increases error at this dropout phase. Together with EXP-10, the effect is phase-dependent and requires a target-motion model.
+Next: Add a target-velocity state and freeze a multi-phase protocol.

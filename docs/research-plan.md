@@ -1,11 +1,13 @@
 # Research Plan and Operating Envelope
 
 This document records the research question, operating envelope, primary
-metric, guardrails, and success thresholds used for the study. It was written
-during Phase 1 (commit 9c0e2be) and revised after the audit of 2026-12-21 to
-match the final protocol. The Phase 5 grid parameters were fixed in
-`analysis/run_phase5_ablation.py`; the earlier commit history does not contain
-a pre-run freeze commit, so the freeze claim is limited to that script.
+metric, guardrails, and success thresholds used for the study. The original
+text was committed at 9c0e2be (Phase 1) and described a held-out split that was
+not actually implemented; this revision (after the audit) matches the protocol
+that was run. The Phase 5 grid parameters are in
+`analysis/run_phase5_ablation.py`. There is no separate pre-run freeze commit,
+so the protocol should be read as the analysis definition, not a
+pre-registration.
 
 ## Research question
 
@@ -72,8 +74,9 @@ The result determines whether Phase 5 complexity is justified for this platform.
   grid in Phase 3.
 - Phase 5 grid: 2 modes x 3 dropout durations x 2 target profiles x 2 repeats
   at one dropout start phase (step 250). It is not a held-out split with new
-  start poses; the robot starts at the origin as in Phases 3 and 4. An
-  exploratory phase sweep was run after the grid and is labeled exploratory.
+  start poses; the robot starts at the origin as in Phases 3 and 4. A matched-start
+  control (24 runs) and an exploratory phase sweep (16 runs) were run after
+  the grid and are labeled as controls/exploratory.
 - Independence unit: one episode (one run of one scenario). Repeats are exact
   in this deterministic setup, so effective n = 1 per condition cell; repeats
   are reported but are not independent samples.

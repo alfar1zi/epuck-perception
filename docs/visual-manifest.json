@@ -16,32 +16,32 @@
     {
       "path": "docs/media/phase1_still_1.png",
       "kind": "live simulation still",
-      "sim_step": 60,
       "run_id": "gif_run",
       "raw": [
         "docs/data/phase1_corner_controller_gif_run.csv"
       ],
-      "generation": "analysis/make_phase1_media.py <frames_dir>"
+      "generation": "analysis/make_phase1_media.py <frames_dir>",
+      "note": "representative frame from the same rendered sequence as phase1_demo.gif (first/middle/last exported frame); simulation step not recorded"
     },
     {
       "path": "docs/media/phase1_still_2.png",
       "kind": "live simulation still",
-      "sim_step": 150,
       "run_id": "gif_run",
       "raw": [
         "docs/data/phase1_corner_controller_gif_run.csv"
       ],
-      "generation": "analysis/make_phase1_media.py <frames_dir>"
+      "generation": "analysis/make_phase1_media.py <frames_dir>",
+      "note": "representative frame from the same rendered sequence as phase1_demo.gif (first/middle/last exported frame); simulation step not recorded"
     },
     {
       "path": "docs/media/phase1_still_3.png",
       "kind": "live simulation still",
-      "sim_step": 300,
       "run_id": "gif_run",
       "raw": [
         "docs/data/phase1_corner_controller_gif_run.csv"
       ],
-      "generation": "analysis/make_phase1_media.py <frames_dir>"
+      "generation": "analysis/make_phase1_media.py <frames_dir>",
+      "note": "representative frame from the same rendered sequence as phase1_demo.gif (first/middle/last exported frame); simulation step not recorded"
     },
     {
       "path": "docs/figures/phase1_pivot_response.png",
@@ -95,7 +95,7 @@
     {
       "path": "docs/figures/phase3_detection_grid.png",
       "kind": "plot regenerated from raw CSV",
-      "runs": "37 grid cases in phase3_grid_summary.csv",
+      "runs": "32 cases in phase3_grid_summary.csv (30 target-present, 2 target-absent)",
       "raw": [
         "docs/data/phase3_grid_summary.csv"
       ],

@@ -21,11 +21,11 @@ The built artifact includes the controller code, 9 Webots worlds, runnable exper
 | Arena / target | 2 m x 2 m RectangleArena, green sphere radius 0.04 m |
 | Camera | 160 x 120 px, FOV 0.84 rad |
 | Control | P pivot on camera bearing, +-5.0 rad/s |
-| Measured runs | 20 corner episodes, 8 turn-sweep runs, 32 detection cases, 9 controller configs, 1 moving-target run, 24 dropout runs, 12 static-control runs, 16 phase-sweep runs |
+| Measured runs | 20 corner episodes, 8 turn-sweep runs, 32 detection cases, 9 controller configs, 1 moving-target run, 24 dropout runs, 24 matched-start control runs, 12 static-control runs, 16 phase-sweep runs |
 
 ## Key results
 
-In the frozen Phase 5 ablation, gyro-aided prediction **did not reduce** bearing tracking error during camera dropouts. Holding the last camera bearing gave 0.84 to 9.90 deg RMSE over 0.208 to 1.008 s dropouts; a 1-D Kalman filter with gyro yaw-rate propagation gave 4.79 to 15.49 deg RMSE in the same six condition cells (2 identical repeats per cell, 24 runs, effective n = 1 per cell). The static-target control (12 runs) gave 0.303 deg for hold and 0.304 deg for the filter. An exploratory 16-run phase sweep showed the direction of the effect depends on target phase: the filter was worse at phases 0 and pi and better at pi/2 and 3pi/2, so the frozen result is phase-specific.
+In the primary Phase 5 ablation, gyro-aided prediction **did not reduce** bearing tracking error during camera dropouts. Holding the last camera bearing gave 0.84 to 9.90 deg RMSE over 0.208 to 1.008 s dropouts; a 1-D Kalman filter with gyro yaw-rate propagation gave 4.79 to 15.49 deg RMSE in the same six condition cells (2 identical repeats per cell, 24 runs, effective n = 1 per cell). A matched-start control (24 runs, both modes starting from the last camera measurement) gave the filter 3.53 to 12.98 deg versus hold 0.84 to 9.90 deg, so the filter was still worse in all six cells without the pre-dropout filter lag. The static-target control (12 runs) gave 0.303 deg for hold and 0.304 deg for the filter. An exploratory 16-run phase sweep showed the direction of the effect depends on target phase: the filter was worse at phases 0 and pi and better at pi/2 and 3pi/2, so the phase-0 result is phase-specific.
 
 | Experiment | Metric | Result | Conditions |
 |---|---|---|---|
@@ -36,8 +36,9 @@ In the frozen Phase 5 ablation, gyro-aided prediction **did not reduce** bearing
 | Bearing step response | Settling time | P Kp=4: 1.728 s; P Kp=8: 0.880 s; PID Ki=3: 3.424 s with 15.14% overshoot | Initial bearing 17.7 deg, 4.0 s |
 | Moving-target tracking | Bearing RMSE | 5.90 deg, 500/500 frames detected | y = 0.15 sin(2*pi*0.25*t), 8.0 s, P Kp=4 |
 | Dropout ablation | Bearing RMSE | Hold 0.84 to 9.90 deg; gyro KF 4.79 to 15.49 deg | 2 profiles x 3 dropouts x 2 modes x 2 repeats, one phase |
+| Matched-start dropout control | Bearing RMSE | Hold 0.84 to 9.90 deg; gyro KF 3.53 to 12.98 deg | Both modes start from the last camera measurement, 24 runs |
 
-The full per-run tables are in [docs/data](docs/data) and [docs/experiments.md](docs/experiments.md). The protocol, metric definitions, and thresholds fixed before the runs are in [docs/research-plan.md](docs/research-plan.md).
+The full per-run tables are in [docs/data](docs/data) and [docs/experiments.md](docs/experiments.md). The protocol, metric definitions, and thresholds are in [docs/research-plan.md](docs/research-plan.md); it was revised after the audit and the original text is in commit `9c0e2be`.
 
 ## Approach
 
@@ -58,7 +59,7 @@ The controller sees only the camera, gyroscope, and proximity sensors. A separat
 
 ![Phase 5 dropout ablation](docs/figures/phase5_dropout_ablation.png)
 
-*Bearing RMSE during the dropout window at the frozen dropout phase. The gyro-aided filter is above the hold baseline in all six cells (`docs/data/phase5_ablation_summary.csv`); the phase sweep in `docs/figures/phase5_phase_sweep.png` shows the reverse at two other phases.*
+*Bearing RMSE during the dropout window at the scheduled dropout phase. The gyro-aided filter is above the hold baseline in all six cells (`docs/data/phase5_ablation_summary.csv`); the matched-start control (`docs/data/phase5_matched_summary.csv`) and the phase sweep (`docs/figures/phase5_phase_sweep.png`) show the same result and its phase dependence.*
 
 ## Quick start
 
@@ -97,6 +98,7 @@ python3 analysis/run_phase4_grid.py          # 9 controller configurations
 python3 analysis/run_phase4_moving.py        # moving-target run
 python3 analysis/plot_phase4_control.py
 python3 analysis/run_phase5_ablation.py      # 24 dropout runs
+python3 analysis/run_phase5_matched.py       # 24 matched-start control runs
 python3 analysis/run_phase5_static_control.py
 python3 analysis/run_phase5_phase_sweep.py   # exploratory 16-run phase sweep
 python3 analysis/plot_phase5_fusion.py
@@ -116,8 +118,9 @@ Outputs are under `docs/data/`, `docs/figures/`, and `docs/media/`. Every publis
 | 06 | 3 | Detection range and bearing grid | 100% at 0.15-0.90 m | [summary](docs/data/phase3_grid_summary.csv) |
 | 07 | 4 | P/PD/PID step response | P Kp=8 fastest (0.880 s); PD slower; PID overshoots | [summary](docs/data/phase4_grid_summary.csv) |
 | 08 | 4 | Moving-target tracking | 5.90 deg RMSE, 500/500 frames detected | [summary](docs/data/phase4_moving_summary.csv) |
-| 09 | 5 | Camera-dropout ablation | Hold beat gyro KF in all 6 frozen cells; phase-dependent | [summary](docs/data/phase5_ablation_summary.csv) |
+| 09 | 5 | Camera-dropout ablation | Hold beat gyro KF in all 6 primary cells; phase-dependent | [summary](docs/data/phase5_ablation_summary.csv) |
 | 10 | 5 | Dropout-phase sweep (exploratory) | KF worse at 0/pi, better at pi/2/3pi/2 | [summary](docs/data/phase5_phase_sweep_summary.csv) |
+| 11 | 5 | Matched-start dropout control | Both start from the last measurement; KF still worse in all 6 cells | [summary](docs/data/phase5_matched_summary.csv) |
 
 Detailed derivations and failure notes: [docs/phase-notes.md](docs/phase-notes.md). Narrative report: [REPORT.md](REPORT.md).
 
@@ -125,7 +128,7 @@ Detailed derivations and failure notes: [docs/phase-notes.md](docs/phase-notes.m
 
 - **Timestep-dependent turning.** A fixed-step pivot produced different yaw angles at 16, 32, and 64 ms. Later experiments were fixed at 16 ms and comparisons across timesteps were not made.
 - **PD/PID were not useful here.** Positive derivative gain slowed the response; integral action added 6 to 15% overshoot. P alone was adequate.
-- **Gyro prediction failed under dropout at the frozen phase.** The predictor models robot yaw only, not target motion, and inside the closed loop it reduced the turn command while the target kept moving. The phase sweep shows the reverse at two other phases, so the effect is phase-dependent.
+- **Gyro prediction failed under dropout at the scheduled phase.** The predictor models robot yaw only, not target motion, and inside the closed loop it reduced the turn command while the target kept moving. The matched-start control rules out pre-dropout filter lag as the cause. The phase sweep shows the reverse at two other phases, so the effect is phase-dependent.
 - **Detector is range-limited.** Inside the 2 m arena the tested range ends at 0.90 m; the earlier 1.20 m point was outside the arena and removed. Close-range cells are clipped by the image border.
 - **Simulation only.** One arena, one target color and lighting, one timestep, deterministic repeats (effective n = 1 per cell). The grids are descriptive for the fixed conditions, not population estimates. ROS2 and hardware were not tested.
 
