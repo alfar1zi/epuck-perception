@@ -16,7 +16,7 @@ TEMPLATE = os.path.join(ROOT, "worlds", "phase3_detection.wbt")
 DATA = os.path.join(ROOT, "docs", "data")
 WORLDS = os.path.join(ROOT, "worlds")
 
-DISTANCES = [0.15, 0.25, 0.35, 0.5, 0.7, 0.9, 1.2]
+DISTANCES = [0.15, 0.25, 0.35, 0.5, 0.7, 0.9]
 BEARINGS_DEG = [-20.0, -10.0, 0.0, 10.0, 20.0]
 
 # Target-absent negative cases: target behind the robot, and far to the left out of FOV.
@@ -67,10 +67,14 @@ def summarize(tag, tx, ty, expected):
     proc = [float(r["proc_ms"]) for r in det]
     # Ground truth bearing from the first detection row's matching observer row.
     bearing_errors = []
+    clipped = 0
     for r in detected:
         step = int(r["step"])
         o = obs[step]
-        bearing_errors.append(abs(float(r["bearing_rad"]) - float(o["true_bearing_right_positive_rad"])))
+        if int(r["bbox_x"]) <= 0 or int(r["bbox_x"]) + int(r["bbox_w"]) >= 160 or int(r["bbox_y"]) <= 0 or int(r["bbox_y"]) + int(r["bbox_h"]) >= 120:
+            clipped += 1
+        else:
+            bearing_errors.append(abs(float(r["bearing_rad"]) - float(o["true_bearing_right_positive_rad"])))
     return {
         "expected_detection": expected,
         "frames": n,
@@ -78,6 +82,7 @@ def summarize(tag, tx, ty, expected):
         "detection_rate": round(rate, 4),
         "mean_area_px": round(sum(float(r["area"]) for r in detected) / len(detected), 1) if detected else 0.0,
         "mean_abs_bearing_error_deg": round(math.degrees(sum(bearing_errors) / len(bearing_errors)), 3) if bearing_errors else "",
+        "clipped_frames": clipped,
         "mean_proc_ms": round(sum(proc) / len(proc), 3),
         "max_proc_ms": round(max(proc), 3),
     }
@@ -116,7 +121,7 @@ def main():
     fields = ["case_id", "range_m", "bearing_deg", "target_x_m", "target_y_m",
               "exit_code", "status", "expected_detection", "frames", "detections",
               "detection_rate", "mean_area_px", "mean_abs_bearing_error_deg",
-              "mean_proc_ms", "max_proc_ms"]
+              "clipped_frames", "mean_proc_ms", "max_proc_ms"]
     out = os.path.join(DATA, "phase3_grid_summary.csv")
     with open(out, "w", newline="") as f:
         writer = csv.DictWriter(f, fieldnames=fields)

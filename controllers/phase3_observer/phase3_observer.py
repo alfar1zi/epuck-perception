@@ -25,7 +25,10 @@ while robot.step(timestep) != -1:
     ro = epuck.getOrientation()
     tp = target.getPosition()
     yaw = math.atan2(ro[3], ro[0])
-    dx, dy = tp[0] - rp[0], tp[1] - rp[1]
+    # Camera is mounted 0.03 m forward of the robot origin in E-puck.proto.
+    cam_x = rp[0] + 0.03 * math.cos(yaw)
+    cam_y = rp[1] + 0.03 * math.sin(yaw)
+    dx, dy = tp[0] - cam_x, tp[1] - cam_y
     bearing_right_positive = -math.atan2(dy, dx)  # +y is robot left
     rows.append((step, robot.getTime(), rp[0], rp[1], yaw, tp[0], tp[1], tp[2],
                  math.hypot(dx, dy), bearing_right_positive))
