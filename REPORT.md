@@ -49,7 +49,7 @@ flowchart LR
 
 *Measured yaw after a 45-step pivot at 5 rad/s vs timestep. Data: `docs/data/phase1_pivot_summary.csv`.*
 
-The pivot yaw is not timestep-invariant: -162.8 deg at 16 ms, -85.2 deg at 32 ms, -56.4 deg at 64 ms, while the wheel encoder rate stays near 218 to 221 deg/s. The gyroscope z axis is the yaw axis. Repeats are bit-identical. At 16 ms the 25-step pivot gave -86.8 deg, the ~90-degree calibration; the corner controller uses 50 steps (~175-184 deg) because that is the shortest tested clearing turn.
+The pivot yaw is not timestep-invariant: -162.8 deg at 16 ms, -85.2 deg at 32 ms, -56.4 deg at 64 ms, while the wheel encoder rate stays near 218 to 221 deg/s. The gyroscope z axis is the yaw axis. Repeats are bit-identical. At 16 ms the 25-step pivot gave -86.8 deg, the ~90-degree calibration; the corner controller uses 50 steps (~175-185 deg) because that is the shortest tested clearing turn.
 
 At 5.0 rad/s and 16 ms, threshold 150 crosses 14 steps (0.224 s) before the first wall contact (step 914).
 
@@ -59,7 +59,7 @@ Corner grid (20 episodes, 60 s each, corrected start headings): the stateful 50-
 
 ### Phase 2: camera
 
-The camera returns 160 x 120 x 4 BGRA frames; FOV 0.84 rad; mean capture processing 0.471 ms (max 0.852 ms) over 30 frames. The saved frame shows the green sphere centered at x = 79.3 px (image center 80). See `docs/data/phase2_meta_dt16.json`.
+The camera returns 160 x 120 x 4 BGRA frames; FOV 0.84 rad; mean capture processing 0.471 ms (max 0.852 ms) over 30 frames. The saved frame shows the green sphere with detector centroid x = 78.96 px (image center 80). See `docs/data/phase2_meta_dt16.json`.
 
 ### Phase 3: detection
 

@@ -52,7 +52,7 @@ Raw gyroscope axes, wheel position sensors, and independent ground-truth yaw (Su
 
 The gyroscope yaw axis is z. Raw gyro values are converted with the E-puck.proto lookup table endpoint (13.315805 rad/s maps to 100000 counts).
 
-A second calibration at 16 ms with a 25-step pivot produced -86.8 deg at stop and -86.4 deg after settling; this is the ~90-degree turn duration. The corner controller uses 50 steps, which measures about 175-184 deg (a U-turn), because 50 steps was the shortest tested duration that cleared both hard start poses (EXP-04).
+A second calibration at 16 ms with a 25-step pivot produced -86.8 deg at stop and -86.4 deg after settling; this is the ~90-degree turn duration. The corner controller uses 50 steps, which measures about 175-185 deg (a U-turn), because 50 steps was the shortest tested duration that cleared both hard start poses (EXP-04).
 
 ### Calibration Data: Proximity Threshold (EXP-02)
 With the robot driving straight at 5.0 rad/s from x = -0.5 m toward the +x wall at 16 ms, first wall contact occurred at step 914 (14.624 s) after the robot-height drop transient was removed (robot z = 0). The raw sensor trace is `docs/data/phase1_approach_sensor_dt16_s5.csv`, the summary is `docs/data/phase1_approach_summary.csv`, and the plot is `docs/figures/phase1_threshold_calibration.png`.
@@ -139,9 +139,9 @@ bytes. The helper `controllers/rover_vision.py` reshapes to `(height, width,
 
 ### Verification
 The saved PNG displays the arena and green sphere with the expected colors.
-A pixel check on the saved RGB image found 818 green pixels with bounding box
-x 63..95, y 38..69; the target is centered near x = 79 (image center is 80),
-consistent with the target at 0.45 m in front of the robot.
+Running `detect_green` on the saved frame finds a 646 px contour (691 mask
+pixels) with bounding box x 63..96, y 38..64 and centroid x = 78.96 (image
+center 80), consistent with the target at 0.45 m in front of the robot.
 
 ### Issues and Resolutions
 | Issue | Cause | Resolution |
