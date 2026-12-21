@@ -66,8 +66,8 @@ The controller sees only the camera, gyroscope, and proximity sensors. A separat
 Prerequisites: Linux, Webots R2025a, Python 3.12, and the packages in `requirements.txt` (`numpy`, `matplotlib`, `Pillow`, `opencv-python-headless`).
 
 ```bash
-git clone https://github.com/alfar1zi/rover-perception-project.git
-cd rover-perception-project
+git clone https://github.com/alfar1zi/epuck-perception.git
+cd epuck-perception
 webots --batch --mode=fast --no-rendering --stdout --stderr worlds/phase1_approach.wbt
 ```
 
@@ -155,7 +155,7 @@ Primary sources are in [docs/references.md](docs/references.md): the e-puck plat
   author  = {Alfarizi},
   title   = {E-puck Perception Rover: Obstacle Avoidance, Visual Servoing, and Gyro-Aided Bearing Estimation under Camera Dropout},
   year    = {2026},
-  url     = {https://github.com/alfar1zi/rover-perception-project},
+  url     = {https://github.com/alfar1zi/epuck-perception},
   license = {MIT}
 }
 ```

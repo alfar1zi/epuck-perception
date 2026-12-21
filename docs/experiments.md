@@ -108,7 +108,7 @@ Next: A target-velocity state or a visual-inertial estimator, and a multi-phase 
 
 ## EXP-10: Phase 5 frozen multi-phase dropout sweep
 
-Date / commit: 2026-12-21, protocol frozen before the runs in `analysis/run_phase5_phase_sweep.py`.
+Date / commit: 2026-12-21. Protocol definition committed in `8a73b53` (analysis/run_phase5_phase_sweep.py) ahead of the recorded results commit `a050a7c`; the grid extends the earlier 16-run exploratory sweep and is not a pre-registered design.
 Question: Does the Phase 5 hold-vs-KF comparison depend on the target phase at dropout?
 Hypothesis: Because the primary grid drops at a zero crossing, the direction of the effect depends on target phase; a multi-phase grid can measure the phase dependence rather than a single phase.
 Setup: 8 target phases (0, 45, 90, 135, 180, 225, 270, 315 deg) x 2 profiles (0.25 and 0.50 Hz, 0.15 m amplitude) x 3 dropout durations (0.208, 0.496, 1.008 s) x 2 modes (hold, kf); 8 phases per mode/profile/duration cell (n = 8); paired hold/KF at identical phase/profile/duration; 1 deterministic run per cell = 96 runs; dropout starts at step 250 (4.016 s); 600 steps; 16 ms.
