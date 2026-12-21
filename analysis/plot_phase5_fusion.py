@@ -74,26 +74,32 @@ fig.savefig(os.path.join(FIG, "phase5_static_control.png"), dpi=150)
 plt.close(fig)
 print("wrote phase5 figures")
 
-# Phase sweep: 0.5 s dropout at four target phases
+# Frozen multi-phase sweep: 8 phases x 2 profiles x 3 durations x 2 modes.
 ps = list(csv.DictReader(open(os.path.join(DATA, "phase5_phase_sweep_summary.csv"))))
-fig, axes = plt.subplots(1, 2, figsize=(11, 4))
-for ax, freq in zip(axes, ["0.25", "0.5"]):
-    phases = ["ph000", "ph090", "ph180", "ph270"]
-    labels = ["0", "pi/2", "pi", "3pi/2"]
-    x = np.arange(len(phases))
-    w = 0.38
-    for idx, (mode, color) in enumerate([("hold", "#4c72b0"), ("kf", "#c44e52")]):
-        vals = [float(next(r["dropout_bearing_rmse_deg"] for r in ps
-                           if r["profile_hz"] == freq and r["phase_tag"] == ph and r["mode"] == mode))
-                for ph in phases]
-        ax.bar(x + (idx - 0.5) * w, vals, w, color=color, label=mode)
-    ax.set_xticks(x)
-    ax.set_xticklabels(labels)
-    ax.set_xlabel("Target phase at dropout (rad)")
-    ax.set_ylabel("Bearing RMSE during dropout (deg)")
-    ax.set_title(f"0.5 s dropout phase sweep, {freq} Hz")
-    ax.legend(fontsize=8)
-    ax.grid(axis="y", alpha=0.3)
+phase_order = [f"ph{k * 45:03d}" for k in range(8)]
+fig, axes = plt.subplots(2, 3, figsize=(13, 7), sharex=True)
+for row_idx, freq in enumerate(["0.25", "0.5"]):
+    for col_idx, dur in enumerate(["0.208", "0.496", "1.008"]):
+        ax = axes[row_idx][col_idx]
+        x = np.arange(len(phase_order))
+        w = 0.38
+        for idx, (mode, color) in enumerate([("hold", "#4c72b0"), ("kf", "#c44e52")]):
+            vals = []
+            for ph in phase_order:
+                match = [r for r in ps if r["profile_hz"] == freq and r["phase_tag"] == ph
+                         and r["mode"] == mode and r["dropout_s"] == dur]
+                vals.append(float(match[0]["dropout_bearing_rmse_deg"]) if match else float("nan"))
+            ax.bar(x + (idx - 0.5) * w, vals, w, color=color, label=mode)
+        ax.set_xticks(x)
+        ax.set_xticklabels([f"{k*45}" for k in range(8)], fontsize=7)
+        ax.set_title(f"{freq} Hz, {dur} s dropout", fontsize=9)
+        ax.grid(axis="y", alpha=0.3)
+        if row_idx == 1:
+            ax.set_xlabel("Target phase at dropout (deg)", fontsize=8)
+        if col_idx == 0:
+            ax.set_ylabel("Bearing RMSE during dropout (deg)", fontsize=8)
+        ax.legend(fontsize=7)
+fig.suptitle("Frozen multi-phase dropout sweep (8 phases, n=8 per cell)")
 fig.tight_layout()
 fig.savefig(os.path.join(FIG, "phase5_phase_sweep.png"), dpi=150)
 plt.close(fig)

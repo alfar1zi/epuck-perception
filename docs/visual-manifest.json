@@ -182,9 +182,11 @@
     {
       "path": "docs/figures/phase5_phase_sweep.png",
       "kind": "plot regenerated from raw CSV",
-      "runs": "16-run exploratory phase sweep",
+      "runs": "96-run frozen multi-phase sweep (8 phases x 2 profiles x 3 durations x 2 modes)",
       "raw": [
-        "docs/data/phase5_phase_sweep_summary.csv"
+        "docs/data/phase5_phase_sweep_summary.csv",
+        "docs/data/phase5_controller_ph_*.csv",
+        "docs/data/phase5_observer_ph_*.csv"
       ],
       "generation": "analysis/run_phase5_phase_sweep.py + analysis/plot_phase5_fusion.py"
     }

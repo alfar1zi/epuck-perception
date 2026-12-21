@@ -75,8 +75,8 @@ The result determines whether Phase 5 complexity is justified for this platform.
 - Phase 5 grid: 2 modes x 3 dropout durations x 2 target profiles x 2 repeats
   at one dropout start phase (step 250). It is not a held-out split with new
   start poses; the robot starts at the origin as in Phases 3 and 4. A matched-start
-  control (24 runs) and an exploratory phase sweep (16 runs) were run after
-  the grid and are labeled as controls/exploratory.
+  matched-start control (24 runs) and the frozen multi-phase sweep (96 runs)
+  are reported separately from the primary grid.
 - Independence unit: one episode (one run of one scenario). Repeats are exact
   in this deterministic setup, so effective n = 1 per condition cell; repeats
   are reported but are not independent samples.
