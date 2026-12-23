@@ -1,0 +1,77 @@
+WEBVTT
+
+S01
+00:00:00.350 --> 00:00:08.149
+A small robot tracks a green target with one camera. What happens when the camera goes dark for half a second?
+
+S02
+00:00:09.350 --> 00:00:22.531
+An e-puck in Webots. A 160 by 120 camera, a 16 millisecond control loop, and a separate Supervisor that records ground truth for evaluation only.
+
+S03
+00:00:24.350 --> 00:00:32.567
+The controller sees the camera, the gyro, and two proximity sensors. The observer never feeds it anything.
+
+S04
+00:00:34.350 --> 00:00:48.079
+Camera to HSV centroid to bearing. The estimator holds the last bearing or propagates with the gyro. A proportional loop turns the wheels. Ground truth follows a separate path.
+
+S05
+00:00:49.350 --> 00:01:00.127
+The camera image is the only bearing input. A 3 by 3 morphology and largest contour give a centroid; the pinhole model turns it into a bearing.
+
+S06
+00:01:01.350 --> 00:01:09.071
+Both controllers start from the same pose. The stateful controller remembers a 50-step turn and clears the wall.
+
+S07
+00:01:11.350 --> 00:01:18.522
+The stateless one re-decides every step, and gets pinned against the wall at 1.9 seconds.
+
+S08
+00:01:21.350 --> 00:01:29.724
+Across ten episodes each, the stateful controller had zero stuck episodes; the stateless baseline had four.
+
+S09
+00:01:31.350 --> 00:01:40.194
+The HSV detector finds the target from 15 centimeters to 90 centimeters, with no false positives on empty frames.
+
+S10
+00:01:41.350 --> 00:01:45.884
+A proportional bearing loop settles in 1.7 seconds.
+
+S11
+00:01:51.350 --> 00:02:00.769
+Raising the gain halves that. Derivative and integral terms were slower or overshot, so proportional control alone stayed.
+
+S12
+00:02:02.350 --> 00:02:08.007
+The same loop tracks a moving target with 5.9 degrees RMS error.
+
+S13
+00:02:12.350 --> 00:02:22.788
+Now the main experiment. Hold the last camera bearing, or propagate with the gyro. Same start, same target phase, same half-second dropout.
+
+S14
+00:02:24.350 --> 00:02:31.914
+The hold run keeps turning. The filter run reduces its turn command because its estimate moves toward zero.
+
+S15
+00:02:36.350 --> 00:02:52.404
+In the filter run, the true bearing changes by 6.8 degrees during the dropout while the estimate moves toward zero, because the gyro measures the robot's rotation, not the target's motion. The hold run keeps the last measurement.
+
+S16
+00:02:53.350 --> 00:03:09.874
+Across a frozen 96-run sweep, the result depends on phase. The filter wins in 20 of 48 paired cases, all six at 90 and 270 degrees, and loses all six at 0 and 180.
+
+S17
+00:03:11.350 --> 00:03:21.161
+A matched-start control rules out filter lag. On a static target both strategies are equal, at 0.30 degrees.
+
+S18
+00:03:22.350 --> 00:03:33.519
+So the failure is not the camera, and not the filter's initial condition. It is the model: the estimator predicts the robot's yaw while the target keeps moving.
+
+S19
+00:03:35.350 --> 00:03:46.598
+Simulation only. Deterministic repeats. Eight phases per cell. Every run log and figure is in the repository, and one command reproduces it.

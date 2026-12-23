@@ -1,47 +1,109 @@
 {
-  "release": "v1.0",
+  "release": "v1.2",
   "note": "Maps each published visual to the run IDs and raw files it comes from.",
   "assets": [
     {
-      "path": "docs/media/phase1_demo.gif",
-      "kind": "rendered Webots frame sequence",
-      "scenario": "phase1_corner.wbt, stateful FSM, start S1, 0.24-5.76 s (no turn occurs in this window)",
-      "run_id": "gif_run",
-      "sim_time_window_s": "0.24-5.76",
-      "raw": [
-        "docs/data/phase1_corner_controller_gif_run.csv"
+      "path": "https://github.com/alfar1zi/epuck-perception/releases/download/v1.2/demo.mp4",
+      "kind": "rendered Webots technical study video hosted as GitHub Release v1.2 asset (1920x1080, 60 fps, H.264 yuv420p, AAC 192k narrated, faststart, 228 s)",
+      "scenario": "19 shots across 6 acts covering Phase 1 avoidance, Phase 3 detection, Phase 4 visual servoing, and Phase 5 dropout ablation and controls",
+      "runs": [
+        "stateful_S3_bottom_wall_r1",
+        "stateless_S3_bottom_wall_r1",
+        "p_kp4",
+        "p_kp8",
+        "moving_p_kp4",
+        "hold_d05_f025_r1",
+        "kf_d05_f025_r1",
+        "phase5_phase_sweep_summary.csv (96 runs)",
+        "phase5_matched_summary.csv (24 runs)",
+        "phase5_ablation_static_summary.csv (12 runs)"
       ],
-      "generation": "controllers/phase1_frame_exporter + analysis/make_phase1_media.py <frames_dir>"
+      "raw": [
+        "docs/data/phase1_corner_summary.csv",
+        "docs/data/phase1_turn_sweep_summary.csv",
+        "docs/data/phase1_corner_controller_stateful_S3_bottom_wall_r1.csv",
+        "docs/data/phase1_corner_observer_stateful_S3_bottom_wall_r1.csv",
+        "docs/data/phase1_corner_controller_stateless_S3_bottom_wall_r1.csv",
+        "docs/data/phase1_corner_observer_stateless_S3_bottom_wall_r1.csv",
+        "docs/data/phase3_grid_summary.csv",
+        "docs/data/phase4_grid_summary.csv",
+        "docs/data/phase4_observer_p_kp4.csv",
+        "docs/data/phase4_observer_p_kp8.csv",
+        "docs/data/phase4_moving_summary.csv",
+        "docs/data/phase4_moving_observer_p_kp4.csv",
+        "docs/data/phase5_ablation_summary.csv",
+        "docs/data/phase5_controller_hold_d05_f025_r1.csv",
+        "docs/data/phase5_observer_hold_d05_f025_r1.csv",
+        "docs/data/phase5_controller_kf_d05_f025_r1.csv",
+        "docs/data/phase5_observer_kf_d05_f025_r1.csv",
+        "docs/data/phase5_phase_sweep_summary.csv",
+        "docs/data/phase5_matched_summary.csv",
+        "docs/data/phase5_ablation_static_summary.csv"
+      ],
+      "note": "All 3D clips are native Webots R2025a renders; S04 is explicitly labelled schematic; accelerated/slow-motion replays are labelled with speed factor and simulation window."
+    },
+    {
+      "path": "docs/media/poster.png",
+      "kind": "video poster still (1920x1080)",
+      "scenario": "worlds/phase5_sensor_fusion.wbt, hero 3/4 establishing view",
+      "raw": [
+        "https://github.com/alfar1zi/epuck-perception/releases/download/v1.2/demo.mp4"
+      ]
+    },
+    {
+      "path": "docs/media/captions.vtt",
+      "kind": "WebVTT timed captions synchronized to Release v1.2 demo.mp4 (0-228 s)",
+      "raw": [
+        "https://github.com/alfar1zi/epuck-perception/releases/download/v1.2/demo.mp4"
+      ]
+    },
+    {
+      "path": "docs/media/phase1_demo.gif",
+      "kind": "rendered Webots 16:9 landscape frame sequence (800x450, 20.83 fps, 96 frames)",
+      "scenario": "phase1_corner.wbt, stateful 50-step FSM, start S3 (0, -0.85 m, -90 deg), 0.016-4.576 s (approach, 50-step turn at 0.928 s, wall cleared with 0 contacts)",
+      "run_id": "stateful_S3_bottom_wall_r1",
+      "sim_time_window_s": "0.016-4.576",
+      "raw": [
+        "docs/data/phase1_corner_controller_stateful_S3_bottom_wall_r1.csv",
+        "docs/data/phase1_corner_observer_stateful_S3_bottom_wall_r1.csv"
+      ],
+      "generation": "Webots 1280x720 camera render + analysis/make_phase1_media.py <frames_dir>"
     },
     {
       "path": "docs/media/phase1_still_1.png",
-      "kind": "live simulation still",
-      "run_id": "gif_run",
+      "kind": "live simulation still (1280x720)",
+      "run_id": "stateful_S3_bottom_wall_r1",
+      "sim_time_s": 0.016,
       "raw": [
-        "docs/data/phase1_corner_controller_gif_run.csv"
+        "docs/data/phase1_corner_controller_stateful_S3_bottom_wall_r1.csv",
+        "docs/data/phase1_corner_observer_stateful_S3_bottom_wall_r1.csv"
       ],
       "generation": "analysis/make_phase1_media.py <frames_dir>",
-      "note": "representative frame from the same rendered sequence as phase1_demo.gif (first/middle/last exported frame); simulation step not recorded"
+      "note": "approach phase at step 0 (0.016 s) from the same rendered sequence as phase1_demo.gif"
     },
     {
       "path": "docs/media/phase1_still_2.png",
-      "kind": "live simulation still",
-      "run_id": "gif_run",
+      "kind": "live simulation still (1280x720)",
+      "run_id": "stateful_S3_bottom_wall_r1",
+      "sim_time_s": 1.36,
       "raw": [
-        "docs/data/phase1_corner_controller_gif_run.csv"
+        "docs/data/phase1_corner_controller_stateful_S3_bottom_wall_r1.csv",
+        "docs/data/phase1_corner_observer_stateful_S3_bottom_wall_r1.csv"
       ],
       "generation": "analysis/make_phase1_media.py <frames_dir>",
-      "note": "representative frame from the same rendered sequence as phase1_demo.gif (first/middle/last exported frame); simulation step not recorded"
+      "note": "mid-pivot turn at step 84 (1.360 s) from the same rendered sequence as phase1_demo.gif"
     },
     {
       "path": "docs/media/phase1_still_3.png",
-      "kind": "live simulation still",
-      "run_id": "gif_run",
+      "kind": "live simulation still (1280x720)",
+      "run_id": "stateful_S3_bottom_wall_r1",
+      "sim_time_s": 4.336,
       "raw": [
-        "docs/data/phase1_corner_controller_gif_run.csv"
+        "docs/data/phase1_corner_controller_stateful_S3_bottom_wall_r1.csv",
+        "docs/data/phase1_corner_observer_stateful_S3_bottom_wall_r1.csv"
       ],
       "generation": "analysis/make_phase1_media.py <frames_dir>",
-      "note": "representative frame from the same rendered sequence as phase1_demo.gif (first/middle/last exported frame); simulation step not recorded"
+      "note": "wall cleared and cruising away at step 270 (4.336 s) from the same rendered sequence as phase1_demo.gif"
     },
     {
       "path": "docs/figures/phase1_pivot_response.png",
@@ -182,7 +244,7 @@
     {
       "path": "docs/figures/phase5_phase_sweep.png",
       "kind": "plot regenerated from raw CSV",
-      "runs": "96-run frozen multi-phase sweep (8 phases x 2 profiles x 3 durations x 2 modes)",
+      "runs": "8-phase multi-phase sweep (96 runs: 8 phases x 2 profiles x 3 durations x 2 modes)",
       "raw": [
         "docs/data/phase5_phase_sweep_summary.csv",
         "docs/data/phase5_controller_ph_*.csv",

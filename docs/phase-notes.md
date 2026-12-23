@@ -374,7 +374,7 @@ A separated exploratory static-target control (`analysis/run_phase5_static_contr
 `docs/data/phase5_ablation_static_summary.csv`, `docs/figures/phase5_static_control.png`)
 gave 0.303 deg RMSE for hold and 0.304 deg for KF at all three durations.
 
-### Frozen multi-phase sweep
+### Multi-phase sweep
 The primary grid drops the camera at step 250 (4.016 s), a zero crossing of both
 target sinusoids, so every primary cell shares one target phase.
 `analysis/run_phase5_phase_sweep.py` runs 8 phase offsets (0 to 315 deg in
@@ -388,8 +388,7 @@ phase cells; by phase across both profiles and all durations it was better in
 6/6 cells at pi/2 and 3pi/2 and 0/6 at 0 and pi. Mean RMSE: 0.25 Hz / 0.208 s
 hold 1.52 vs KF 3.13 deg; 0.25 Hz / 0.496 s 4.03 vs 6.07; 0.25 Hz / 1.008 s
 10.03 vs 10.83; 0.5 Hz / 0.208 s 4.52 vs 6.37; 0.5 Hz / 0.496 s 12.04 vs
-11.81; 0.5 Hz / 1.008 s 26.61 vs 18.33. The earlier 16-run exploratory sweep
-is superseded by this frozen grid.
+11.81; 0.5 Hz / 1.008 s 26.61 vs 18.33. This 8-phase grid supersedes the earlier exploratory sweep.
 
 ### Why the hypothesis failed at the tested phase
 1. The prediction models only rotation of the robot, not the target's own
@@ -400,22 +399,22 @@ is superseded by this frozen grid.
    following the moving target, and the true error grows (visible in
    `docs/figures/phase5_dropout_trace.png`).
 3. At this phase, the hold baseline keeps turning in the same direction
-   as the target's peak velocity; the KF cancels that turn. The frozen multi-phase sweep
-   shows this is phase-dependent, not a general property of the filter.
+   as the target's peak velocity; the KF cancels that turn. The multi-phase sweep
+shows this is phase-dependent, not a general property of the filter.
 
 ### Issues and Resolutions
 | Issue | Cause | Resolution |
 |---|---|---|
 | R/Q provenance mismatch | Initial R/Q values did not match the measured static residual or gyro residual | Set R=2.47e-5, Q=1.96e-6 from the residual scale and rerun the grid; they remain fixed tuning constants |
 | Static-target control had no runner | The 12 static runs were produced ad hoc | Add `analysis/run_phase5_static_control.py` and rerun |
-| Primary grid at one target phase | Dropout start fixed at step 250, a zero crossing | Report as a limitation and add a frozen 8-phase sweep; the primary phase-0 result is phase-specific |
+| Primary grid at one target phase | Dropout start fixed at step 250, a zero crossing | Report as a limitation and add an 8-phase sweep; the primary phase-0 result is phase-specific |
 | Gyro prediction sign | Bearing is right-positive while gyro z is CCW-positive; a wrong sign was tried during development | Verified the sign with the tracked trace and kept `estimate + omega*dt`; the failed sign check was not committed as raw data |
 
 ### Known Limitations
 1. The primary result is for one dropout start phase (4.016 s) with a sinusoidal
-   target. The frozen multi-phase sweep (96 runs, n = 8 phases per cell) shows
-   the sign of the effect depends on phase: better at pi/2 and 3pi/2, worse at
-   0 and pi.
+   target. The 8-phase multi-phase sweep (96 runs, n = 8 phases per cell) shows
+the sign of the effect depends on phase: better at pi/2 and 3pi/2, worse at
+0 and pi.
 2. The camera dropout is a software discard of frames; physical occlusion was
    not simulated.
 3. Repeats are bit-identical, so effective n = 1 per cell; the numbers are
